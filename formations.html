@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Formations · Master Lab</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500&amp;display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-page="formations">
 <main class="wrap col gap-20 pt-32">
   <div class="row between">
-    <div><h1>Formations</h1><p class="muted fs-15 mt-8" id="count"></p></div>
+    <div><h1>Formations</h1><p class="muted fs-15 mt-8" id="count" role="status"></p></div>
     <div class="row">
       <button class="btn" id="filters-btn" aria-expanded="false" aria-controls="filters">Filtres</button>
       <label for="sort" class="m-0">Trier par</label>
@@ -36,7 +39,7 @@
       <button class="btn" id="clear">Effacer les filtres</button>
       <a href="carte.html" id="to-map">Voir sur la carte →</a>
     </aside>
-    <div class="col grow" id="list" aria-live="polite"></div>
+    <div class="col grow" id="list"></div>
   </div>
 </main>
 <script src="js/data.js"></script>

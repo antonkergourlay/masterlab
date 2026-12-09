@@ -90,7 +90,7 @@ $('#fiche').innerHTML = `
         <h2 class="m-0">Où se situe ce Master ?</h2>
         <p class="muted">Chaque point est un Master de la discipline (session ${LAST}). Plus il est à droite, plus le taux d’accès est élevé ; plus il est haut, plus il reçoit de candidats. Clique sur un point pour ouvrir sa fiche.</p>
         <div class="scatter">
-          ${peers.map((x) => `<a href="fiche.html?id=${esc(x.ifc)}" class="${x === m ? 'on' : ''}" title="${esc(x.ville)} – ${esc(x.parcours)}" aria-label="${esc(nom(x))}" style="left:${taux(x) / maxT * 92}%;bottom:${S(x).candidatsPP / maxC * 92}%"></a>`).join('')}
+          ${peers.map((x) => `<a href="fiche.html?id=${esc(x.ifc)}" class="${x === m ? 'on' : ''}" title="${esc(x.ville)} – ${esc(x.parcours)}"${x === m ? ` aria-label="${esc(nom(x))}"` : ' tabindex="-1" aria-hidden="true"'} style="left:${taux(x) / maxT * 92}%;bottom:${S(x).candidatsPP / maxC * 92}%"></a>`).join('')}
           <span class="ax ax-x">Taux d’accès →</span>
           <span class="ax ax-y">↑ Candidats</span>
         </div>

@@ -48,8 +48,11 @@ function render() {
     ${villes.slice().sort((a, b) => b.ms.length - a.ms.length).map((x) => `<button class="mini" data-city="${esc(x.ville)}"><b>${esc(x.ville)}</b> <span class="muted">· ${x.ms.length} formation${x.ms.length > 1 ? 's' : ''}</span></button>`).join('')}
     ${horsHtml}<a href="formations.html${qs ? '?' + qs : ''}">Voir ces résultats en liste →</a>`
   : '<h2 class="m-0">Aucune formation</h2><p>Aucun Master ne correspond à ces critères. Élargis ta recherche.</p><a class="btn" href="carte.html">Effacer la recherche</a>';
+  const key = (city || '') + '/' + (sel || ''); // fondu du panneau seulement quand son contenu change (pas à chaque frappe)
+  if (key !== panelKey) { panelKey = key; const p = $('#panel'); p.classList.remove('fresh'); void p.offsetWidth; p.classList.add('fresh'); }
   syncButtons();
 }
+let panelKey;
 
 // Liste de villes et bouton de retour (la carte gère ses propres clics)
 document.addEventListener('click', (e) => {
@@ -63,7 +66,7 @@ document.addEventListener('click', (e) => {
 });
 // Les filtres s'appliquent au fil de la saisie (sans attendre le bouton)
 let timer;
-const apply = () => { ['q', 'zone', 'groupe', 'mention'].forEach((k) => f[k] = $('#' + k).value); f.alt = $('#alt').checked; f.tauxMin = +$('#taux-min').value; city = sel = undefined; render(); };
+const apply = () => { ['q', 'zone', 'groupe', 'mention'].forEach((k) => f[k] = $('#' + k).value); f.alt = $('#alt').checked; f.tauxMin = +$('#taux-min').value; render(); }; // la ville ouverte reste affichée tant qu'elle correspond aux filtres (render() la referme sinon)
 $('#search').addEventListener('input', (e) => { clearTimeout(timer); timer = setTimeout(apply, e.target.type === 'search' ? 250 : 0); });
 $('#search').addEventListener('submit', (e) => { e.preventDefault(); apply(); });
 $$('[data-zoom]').forEach((b) => b.addEventListener('click', () => map.zoomBy(+b.dataset.zoom)));

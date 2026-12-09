@@ -27,7 +27,9 @@ function createMap(el, onClick) {
     el.innerHTML = '<p class="map-error">La carte n’a pas pu se charger. Vérifie ta connexion, puis recharge la page. La liste des formations reste disponible.</p>';
     return { update() {}, zoomBy() {} };
   }
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; // moins de mouvement : Leaflet n'anime plus zoom, fondus ni envol
   const map = L.map(el, {
+    zoomAnimation: !calm, markerZoomAnimation: !calm, fadeAnimation: !calm,
     zoomControl: false, scrollWheelZoom: false, zoomSnap: 1, zoomDelta: 1, minZoom: 4, maxZoom: 17,
     maxBounds: L.latLngBounds(FRANCE).pad(0.3), maxBoundsViscosity: 0.85,
     dragging: !L.Browser.mobile, tap: false, attributionControl: true,
@@ -58,7 +60,7 @@ function createMap(el, onClick) {
 
   const group = L.markerClusterGroup({
     maxClusterRadius: 58, showCoverageOnHover: false, spiderfyOnMaxZoom: false, zoomToBoundsOnClick: true,
-    animate: true, animateAddingMarkers: false, removeOutsideVisibleBounds: false,
+    animate: !calm, animateAddingMarkers: false, removeOutsideVisibleBounds: false,
     iconCreateFunction: (c) => bubble(c.getAllChildMarkers().reduce((a, m) => a + m.options.n, 0), 'cluster'),
   }).addTo(map);
   group.on('clustermouseover', (e) => {
@@ -119,8 +121,8 @@ function createMap(el, onClick) {
       mark(st.city);
       if (st.city && st.city !== prevCity) {
         const v = st.villes.find((x) => x.ville === st.city);
-        if (v) map.flyTo([v.lat, v.lon], 12, { duration: 0.9 });
-      } else if (!st.city && prevCity) map.flyTo(fb.getCenter(), homeZoom, { duration: 0.9 });
+        if (v) calm ? map.setView([v.lat, v.lon], 12, { animate: false }) : map.flyTo([v.lat, v.lon], 12, { duration: 0.9 });
+      } else if (!st.city && prevCity) calm ? map.setView(fb.getCenter(), homeZoom, { animate: false }) : map.flyTo(fb.getCenter(), homeZoom, { duration: 0.9 });
     },
   };
 }

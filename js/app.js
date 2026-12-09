@@ -180,7 +180,8 @@ if (matchMedia('(hover: hover)').matches) {
 function toast(msg) {
   $('.toast')?.remove();
   document.body.insertAdjacentHTML('beforeend', `<div class="toast" role="status">${esc(msg)}</div>`);
-  setTimeout(() => $('.toast')?.remove(), 2600);
+  const t = $('.toast'); // on garde l'élément : un second toast ne doit pas être retiré par le minuteur du premier
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 160); }, 2600);
 }
 
 /** Chiffre qui monte de 0 à sa valeur (sauf si l'utilisateur préfère moins de mouvement). */
