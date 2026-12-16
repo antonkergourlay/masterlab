@@ -1,6 +1,6 @@
 // Carte Leaflet (fond OpenStreetMap / CARTO, sans clé) avec regroupement dynamique des villes (leaflet.markercluster).
 // Dépend de vendor/leaflet, de vendor/leaflet/leaflet.markercluster.js et de app.js (esc).
-const FRANCE = [[41.2, -5.4], [51.2, 9.8]]; // France métropolitaine ; l'outre-mer n'est pas sur la carte
+const FRANCE = [[41.2, -5.4], [51.2, 9.8]]; // vue d'arrivée : France métropolitaine ; l'outre-mer et l'étranger se voient en dézoomant (bouton « Outre-mer et étranger »)
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'; // fond coloré standard (comme Parcoursup)
 
 /** Pastille ronde : sa taille grandit avec le nombre de formations qu'elle regroupe. */
@@ -14,7 +14,9 @@ function bubble(n, kind) {
 }
 const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
 /** Position d'une formation : son site (js/sites.js, généré) ou, à défaut, le centre de sa commune. */
-const sitePos = (m) => window.SITES?.[m.ifc] ?? [m.lat, m.lon];
+const sitePos = posOf;
+/** Formation située hors de la vue d'arrivée (outre-mer, étranger). */
+const isFar = (m) => { const p = posOf(m); return !!p && !L.latLngBounds(FRANCE).contains(p); };
 const DOT = 30;
 /** Point d'une formation : numéroté (30 px) quand elle est dans la liste du panneau, sinon simple point (20 px). (dx, dy) l'écarte de son site, en pixels. */
 const dotIcon = (label, kind, dx = 0, dy = 0) => {
@@ -38,13 +40,13 @@ const dotIcon = (label, kind, dx = 0, dy = 0) => {
 function createMap(el, onClick, onView) {
   if (!window.L || !L.markerClusterGroup) {
     el.innerHTML = '<p class="map-error">La carte n’a pas pu se charger. Vérifie ta connexion, puis recharge la page. La liste des formations reste disponible.</p>';
-    return { update() {}, zoomBy() {}, home() {} };
+    return { update() {}, zoomBy() {}, home() {}, world() {}, isWorld: () => false };
   }
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; // moins de mouvement : Leaflet n'anime plus zoom, fondus ni envol
   const map = L.map(el, {
     zoomAnimation: !calm, markerZoomAnimation: !calm, fadeAnimation: !calm,
-    zoomControl: false, scrollWheelZoom: false, zoomSnap: 1, zoomDelta: 1, minZoom: 4, maxZoom: 17,
-    maxBounds: L.latLngBounds(FRANCE).pad(0.3), maxBoundsViscosity: 0.85,
+    zoomControl: false, scrollWheelZoom: false, zoomSnap: 1, zoomDelta: 1, minZoom: 2, maxZoom: 17,
+    maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: 0.85,
     dragging: !L.Browser.mobile, tap: false, attributionControl: true,
   });
   map.attributionControl.setPrefix(false);
@@ -53,17 +55,17 @@ function createMap(el, onClick, onView) {
   map.options.zoomSnap = 0;
   const homeZoom = map.getBoundsZoom(fb, false, L.point(16, 16));
   map.setView(fb.getCenter(), homeZoom, { animate: false });
-  map.setMinZoom(homeZoom);
   map.options.zoomSnap = 1;
 
   const tiles = L.tileLayer(TILES, { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a>' });
   // En file://, aucun Referer n'est envoyé et OpenStreetMap répond 403 : on garde seulement le contour et les bulles.
   if (location.protocol !== 'file:') tiles.addTo(map);
   // Les pays voisins (et la mer) sont voilés en gris ; la France garde les couleurs du fond, avec un léger voile bleu et un liseré.
+  let veil;
   if (window.FRANCE_OUTLINE) {
     map.createPane('mask').style.zIndex = 250;
     const none = { interactive: false, pane: 'mask', smoothFactor: 1.5 };
-    L.polygon([[[30, -30], [30, 30], [62, 30], [62, -30]], ...FRANCE_OUTLINE], { ...none, stroke: false, fillColor: '#cfd3e0', fillOpacity: 0.82 }).addTo(map);
+    veil = L.polygon([[[30, -30], [30, 30], [62, 30], [62, -30]], ...FRANCE_OUTLINE], { ...none, stroke: false, fillColor: '#cfd3e0', fillOpacity: 0.82 }).addTo(map);
     L.polygon(FRANCE_OUTLINE, { ...none, color: '#0011E0', weight: 1.4, opacity: 0.55, fillColor: '#5DA9E9', fillOpacity: 0.07 }).addTo(map);
   }
   const notice = document.createElement('div');
@@ -98,7 +100,7 @@ function createMap(el, onClick, onView) {
       const r = size.get(k) > 1 ? 22 * Math.sqrt(j) : 0, a = j * 2.4;
       const off = [r * Math.cos(a), r * Math.sin(a)];
       const mk = L.marker(p, { icon: dotIcon('', 'city', ...off), n: 1, ville: v.ville, ifc: m.ifc, off, title: `${nom(m)} · ${m.etab}`, riseOnHover: true });
-      mk.bindTooltip(`<b>${esc(nom(m))}</b><br>${esc(m.etab)} · ${esc(m.ville)}<br><span class="muted">${window.SITES?.[m.ifc] ? 'Lieu de formation' : 'Position : centre de la commune'}${size.get(k) > 1 ? ' · points écartés pour rester lisibles' : ''}</span>`, { direction: 'top', offset: [0, -DOT / 2], className: 'ml-tip' });
+      mk.bindTooltip(`<b>${esc(nom(m))}</b><br>${esc(m.etab)} · ${esc(m.ville || v.ville)}<br><span class="muted">${window.SITES?.[m.ifc] ? 'Lieu de formation' : 'Position : centre de la commune'}${size.get(k) > 1 ? ' · points écartés pour rester lisibles' : ''}</span>`, { direction: 'top', offset: [0, -DOT / 2], className: 'ml-tip' });
       mk.on('click', () => onClick({ id: m.ifc }));
       mk._l = ''; mk._k = 'city'; mk._solo = false;
       dots.set(m.ifc, mk);
@@ -127,6 +129,9 @@ function createMap(el, onClick, onView) {
     }, 150);
   }
   map.on('moveend', reportView);
+  const isWorld = () => map.getZoom() < homeZoom - 0.5;
+  map.on('zoomend', () => veil?.setStyle({ fillOpacity: isWorld() ? 0 : 0.82 })); // le voile gris ne couvre que l'Europe : on l'enlève en vue du monde
+  const world = () => { const b = L.latLngBounds(FRANCE); MASTERS.filter(isFar).forEach((m) => b.extend(posOf(m))); calm ? map.fitBounds(b, { padding: [30, 30], animate: false }) : map.flyToBounds(b, { padding: [30, 30], duration: 1.1 }); };
   const home = () => (calm ? map.setView(fb.getCenter(), homeZoom, { animate: false }) : map.flyTo(fb.getCenter(), homeZoom, { duration: 0.9 }));
 
   let target = null, anchor, wheelTimer;
@@ -155,6 +160,8 @@ function createMap(el, onClick, onView) {
     map,
     zoomBy,
     home,
+    world,
+    isWorld,
     update(next) {
       const prevCity = st.city;
       st = { ...st, ...next };

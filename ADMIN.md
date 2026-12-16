@@ -10,7 +10,7 @@ Le site reprend le prototype validé en SAÉ (zoning, wireframes, prototype) : m
 - **Scripts classiques** (pas de modules ES) et **données embarquées** dans `js/data.js` : le site fonctionne aussi bien en double-cliquant sur `index.html` (`file://`) que sur un serveur HTTP.
 - **Carte** : Leaflet 1.9.4 et leaflet.markercluster 1.5.3, fournis dans `vendor/leaflet/` (aucun CDN pour les scripts). Fond de carte : tuiles OpenStreetMap (sans clé, internet requis, attribution affichée). Les pays voisins et la mer sont voilés en gris avec le contour de la France métropolitaine (`js/france-outline.js`, généré par `node scripts/build-outline.mjs` d'après Admin Express IGN, Licence Ouverte). Google Maps n'est pas utilisé : il exige une clé API liée à un compte de facturation. Chaque ville est un marqueur ; markercluster regroupe les villes proches (`maxClusterRadius` dans `js/map.js`) et additionne leurs formations. Les zooms se font par niveaux entiers : leaflet.markercluster se désynchronise avec des niveaux fractionnaires ou `removeOutsideVisibleBounds`. Les graphiques de la fiche (entonnoir, anneau, colonnes, répartition, nuage de points) sont en HTML/CSS.
 - **Charte** : bleu #0011E0, Cool sky #5DA9E9, blanc, noir. **Polices** : Archivo (titres H1, à la place de Blauer Nue Heavy, non fournie), Inter (H2), Outfit (H3), via Google Fonts ; sans connexion, les polices système prennent le relais. Pour utiliser Blauer Nue : ajouter un `@font-face` dans `css/style.css` et mettre son nom dans `--display`.
-- **Carte** : France métropolitaine seulement ; l'outre-mer est retiré du fond et ses formations sont listées à part.
+- **Carte** : vue d'arrivée sur la France métropolitaine ; l'outre-mer et l'étranger sont placés plus loin, accessibles par le bouton « Outre-mer et étranger » ou en dézoomant.
 - **Mémoire locale** : seule la sélection du comparateur est gardée dans le navigateur (`localStorage`, clé `ml_cmp`). Aucune donnée personnelle.
 
 ### Arborescence
@@ -59,7 +59,7 @@ Chaque formation est un point de la carte. Sa position fine (campus ou UFR nomm�
 - Le **taux d'accès** affiché par le prototype est calculé par le site : propositions ÷ candidats de la phase principale. Ce n'est pas un taux officiel ni une probabilité d'admission. Une infobulle « ? » le rappelle partout. Pour l'alternance, les propositions dépendent des contrats d'apprentissage : taux naturellement bas.
 - L'**insertion** est publiée par établissement × discipline (jamais par formation), pour des promotions jusqu'en 2020. Les valeurs « ns » sont stockées en `null` et affichées « n.d. », jamais à zéro. Chaque affichage précise « discipline de l'établissement » et l'année de promotion.
 - Non disponibles dans les données ouvertes, donc **absents du site** : programme détaillé, métiers visés, loyers et coût de la vie, frais, échéances Mon Master. Comptes, favoris et alertes sont abandonnés (pas de base de données). Le prototype affichait des valeurs d'exemple pour ces éléments ; elles ont été retirées.
-- 3 formations de La Réunion (outre-mer) sont listées mais non placées sur la carte.
+- Seules les formations sans aucune position restent hors carte (listées dans le panneau).
 
 ### Écarts avec le prototype
 | Prototype | Site actuel | Pourquoi |
@@ -99,3 +99,9 @@ Chaque formation est un point de la carte. Sa position fine (campus ou UFR nomm�
 - **Statut actuel** : aucun bug bloquant connu à la date de cette version. Contrôle des données : `node scripts/check-data.mjs`.
 - Non vérifié : lecteurs d'écran, Firefox et Safari, téléphone réel.
 - Les bugs sont suivis dans les *issues* du dépôt GitHub.
+
+## Fichiers générés pour le quiz et la recherche
+
+- `js/regions-map.js` : contours simplifiés des 13 régions métropolitaines (carte du quiz). `node scripts/build-regions-map.mjs` (source : france-geojson, IGN / Etalab, Licence Ouverte).
+- `js/departements.js` : noms des départements, pour la recherche par zone et ses suggestions. `node scripts/build-departements.mjs` (geo.api.gouv.fr).
+- Ne pas les éditer à la main.

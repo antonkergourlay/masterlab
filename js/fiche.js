@@ -2,8 +2,6 @@ const m = byId(params.get('id')) || MASTERS.find((x) => x.sessions[LAST] && x.gr
 document.title = `${nom(m)} · Master Lab`;
 const yr = m.sessions[LAST] ? LAST : [...YEARS].reverse().find((a) => m.sessions[a]);
 const s = m.sessions[yr];
-const peers = filterMasters().filter((x) => taux(x) != null && S(x).candidatsPP != null);
-const maxC = Math.max(...peers.map((x) => S(x).candidatsPP)), maxT = Math.max(...peers.map((x) => taux(x)));
 const years = YEARS.filter((a) => m.sessions[a]?.candidatsPP != null);
 const maxY = Math.max(...years.map((a) => m.sessions[a].candidatsPP), 1);
 
@@ -17,7 +15,7 @@ const oTot = orig.reduce((a, [, v]) => a + (v ?? 0), 0);
 const ind = [['Taux d’insertion', 'insertion', pc], ['Taux d’emploi', 'emploi', pc], ['Emplois stables', 'stables', pc], ['Emplois cadres ou professions intermédiaires', 'cadres', pc], ['Emplois à temps plein', 'tempsPlein', pc], ['Salaire net médian (temps plein)', 'salaireNet', eur]];
 const cell = (mois, key, f) => { const p = insPoint(m, mois, key); return p ? `${f(p[key])} <span class="muted">(promo ${p.annee})</span>` : ND; };
 const hasIns = m.insDisc && ind.some(([, k]) => insPoint(m, 18, k) || insPoint(m, 30, k));
-const sections = [['presentation', 'Présentation'], ['admission', 'Admission'], ['position', 'Position'], ['insertion', 'Insertion pro']];
+const sections = [['presentation', 'Présentation'], ['admission', 'Admission'], ['insertion', 'Insertion pro']];
 
 $('#fiche').innerHTML = `
 <div class="band"><div class="wrap col py-28">
@@ -83,16 +81,6 @@ $('#fiche').innerHTML = `
             <div class="legend-list">${orig.map(([l, v, c]) => `<div><i style="background:${c}"></i>${l}<b>${fmt(v)}${v ? ` <span class="muted">· ${Math.round(v / oTot * 100)} %</span>` : ''}</b></div>`).join('')}</div>
             <p class="muted">Effectifs, session ${yr}${yr === 2023 ? ' (BUT non distingué en 2023)' : ''}. « n.d. » : valeur non communiquée.</p>` : `<p>${ND}</p>`}
           </div>
-        </div>
-      </section>
-
-      <section class="card col" id="position">
-        <h2 class="m-0">Où se situe ce Master ?</h2>
-        <p class="muted">Chaque point est un Master de la discipline (session ${LAST}). Plus il est à droite, plus le taux d’accès est élevé ; plus il est haut, plus il reçoit de candidats. Clique sur un point pour ouvrir sa fiche.</p>
-        <div class="scatter">
-          ${peers.map((x) => `<a href="fiche.html?id=${esc(x.ifc)}" class="${x === m ? 'on' : ''}" title="${esc(x.ville)} – ${esc(x.parcours)}"${x === m ? ` aria-label="${esc(nom(x))}"` : ' tabindex="-1" aria-hidden="true"'} style="left:${taux(x) / maxT * 92}%;bottom:${S(x).candidatsPP / maxC * 92}%"></a>`).join('')}
-          <span class="ax ax-x">Taux d’accès →</span>
-          <span class="ax ax-y">↑ Candidats</span>
         </div>
       </section>
 

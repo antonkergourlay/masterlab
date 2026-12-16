@@ -78,12 +78,12 @@ function matches(text, query) {
     return text.includes(s) || (s.length >= 5 && tokens.some((t) => within1(t, s)));
   });
 }
-/** Zone : ville, région ou académie. Aucun filtre par défaut : toute la discipline, session 2025. */
+/** Zone : ville, département, région ou académie. Aucun filtre par défaut : toute la discipline, session 2025. */
 function filterMasters({ q = '', zone = '', groupe = '', mention = '', alt = false, tauxMin = 0 } = {}) {
   return MASTERS.filter((m) => {
     if (!m.sessions[LAST]) return false; // formation absente de la session 2025
     return matches(hay(m), q)
-      && matches(canon(`${m.ville} ${m.region} ${m.academie}`), zone)
+      && matches(canon(`${m.ville} ${m.region} ${m.academie} ${window.DEPTS?.[m.dept] ?? ""}`), zone)
       && (!groupe || m.groupe === groupe)
       && (!mention || m.mention === mention)
       && (!alt || m.alternance)
@@ -119,26 +119,12 @@ document.body.insertAdjacentHTML('afterbegin', `
   <span></span>
 </header>`);
 document.body.insertAdjacentHTML('beforeend', `
+<div class="ft-gap"></div>
 <footer class="ft">
   <div class="in">
-    <div>
-      <div class="brand"><img src="assets/logo.svg" alt="">MasterLab</div>
-      <p>Les Masters publics de lettres, langage et arts.</p>
-      <p>Loïs Hesnault, Anton Kergourlay, Ezechiel Fouiden Oster, William Beslon, Nathan Vacher</p>
-    </div>
-    <div>
-      <h4>Explorer</h4>
-      <ul><li><a href="carte.html">Carte interactive</a></li><li><a href="formations.html">Toutes les formations</a></li><li><a href="comparateur.html">Comparateur</a></li><li><a href="quiz.html">Quiz de profil</a></li></ul>
-    </div>
-    <div>
-      <h4>Données</h4>
-      <ul>
-        <li><a href="https://www.data.gouv.fr/" target="_blank" rel="noopener">Mon Master 2023-2025</a></li>
-        <li><a href="https://www.data.gouv.fr/" target="_blank" rel="noopener">Insertion pro 2010-2020</a></li>
-        <li><a href="https://www.monmaster.gouv.fr/" target="_blank" rel="noopener">Site officiel Mon Master</a></li>
-      </ul>
-    </div>
-    <div class="base"><span>© 2026 Master Lab · SAÉ 3.01 / 3.03, BUT MMI Laval · Données du ${esc(D.meta.genere)} · MESRI-SIES, Licence Ouverte</span><span>Le taux d’accès est un calcul Master Lab, pas un taux officiel.</span></div>
+    <div class="brand"><img src="assets/logo.svg" alt="">MasterLab</div>
+    <nav aria-label="Pied de page"><a href="carte.html">Carte interactive</a><a href="formations.html">Formations</a><a href="comparateur.html">Comparateur</a><a href="quiz.html">Quiz</a><a href="mentions-legales.html">Mentions légales</a></nav>
+    <p class="base">© 2026 Master Lab · SAÉ 3.01 / 3.03, BUT MMI Laval · Données MESRI-SIES (Mon Master, insertion des diplômés), Licence Ouverte, du ${esc(D.meta.genere)} · Le taux d’accès est un calcul Master Lab, pas un taux officiel.</p>
   </div>
 </footer>`);
 const main = $('main'); if (main) { main.id ||= 'main'; main.tabIndex = -1; $('.skip').href = '#' + main.id; }
@@ -249,15 +235,90 @@ const card = (m, extra = '') => `
 </article>`;
 
 /* ---------- Villes : regroupement des formations pour la carte ---------- */
-/** L'outre-mer et les formations sans coordonnées ne sont pas placées (hors carte). */
+/** Position d'une formation : son site (js/sites.js) ou le centre de sa commune ; null si inconnue. */
+const posOf = (m) => window.SITES?.[m.ifc] ?? (m.lat != null && m.lon != null ? [m.lat, m.lon] : null);
+/** Commune d'une formation sans ville dans les données : dernier morceau du premier lieu de formation (« … - VERONA (37) »). */
+const lieuVille = (m) => {
+  const c = String(m.lieux ?? '').split(/(?<=\))\s*[,|]\s*/)[0].replace(/\s*\(\d{2,3}[AB]?\)\s*$/, '').split(/\s+[-–]\s+/).pop().trim().toLowerCase();
+  return c ? c.replace(/(^|[\s'’-])\p{L}/gu, (x) => x.toUpperCase()) : null;
+};
+/** Nom de la ville sous laquelle byCity range chaque formation (précisé par la région si deux villes portent le même nom : Saint-Denis, Réunion et Île-de-France). */
+const cityName = new Map();
+/** Seules les formations sans aucune position restent hors carte. L'outre-mer et l'étranger sont placés, hors de la vue sur la France. */
 function byCity(list) {
   const cities = new Map(), hors = [];
   for (const m of list) {
-    if (m.lat == null || m.lon == null || m.lon < -25 || m.lat < 30) { hors.push(m); continue; }
-    (cities.get(m.ville) ?? cities.set(m.ville, { ville: m.ville, ms: [] }).get(m.ville)).ms.push(m);
+    const p = posOf(m), ville = m.ville || lieuVille(m);
+    if (!p || !ville) { hors.push(m); continue; }
+    const k = `${ville}|${m.dept ?? m.region ?? ''}`;
+    (cities.get(k) ?? cities.set(k, { ville, region: m.region, ms: [] }).get(k)).ms.push(m);
   }
-  const villes = [...cities.values()].map((c) => ({ ...c, lat: c.ms.reduce((a, m) => a + m.lat, 0) / c.ms.length, lon: c.ms.reduce((a, m) => a + m.lon, 0) / c.ms.length }));
+  const names = new Map();
+  cities.forEach((c) => names.set(c.ville, (names.get(c.ville) ?? 0) + 1));
+  const villes = [...cities.values()].map((c) => {
+    const ville = names.get(c.ville) > 1 && c.region ? `${c.ville} (${c.region})` : c.ville;
+    c.ms.forEach((m) => cityName.set(m, ville));
+    return { ...c, ville, lat: c.ms.reduce((a, m) => a + posOf(m)[0], 0) / c.ms.length, lon: c.ms.reduce((a, m) => a + posOf(m)[1], 0) / c.ms.length };
+  });
   return { villes, hors };
 }
 
 syncButtons();
+
+/* ---------- Suggestions pour le champ « Zone géographique » : villes, départements, régions ; tolère les fautes d'orthographe ---------- */
+(() => {
+  const inputs = $$('input#zone');
+  if (!inputs.length) return;
+  const lev = (a, b) => { // distance d'édition
+    const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) { let prev = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; } }
+    return d[b.length];
+  };
+  const count = new Map(), add = (kind, label) => { const k = kind + label; (count.get(k) ?? count.set(k, { kind, label, n: 0, c: canon(label) }).get(k)).n++; };
+  MASTERS.filter((m) => m.sessions[LAST]).forEach((m) => {
+    if (m.ville) add('Ville', m.ville);
+    if (window.DEPTS?.[m.dept]) add('Département', window.DEPTS[m.dept]);
+    if (m.region) add('Région', m.region);
+  });
+  const all = [...count.values()];
+  const rank = (o, q) => {
+    if (o.c.startsWith(q)) return 0;
+    const ws = o.c.split(' ');
+    if (ws.some((w) => w.startsWith(q))) return 1;
+    if (o.c.includes(q)) return 2;
+    const tol = q.length >= 6 ? 2 : q.length >= 3 ? 1 : 0; // faute de frappe : le début du mot ressemble à ce qui est tapé
+    if (!tol) return null;
+    const near = (t) => Math.min(...[-1, 0, 1].map((k) => lev(q, t.slice(0, q.length + k)))); // début du mot, à une lettre de longueur près
+    const d = Math.min(near(o.c), ...ws.map(near));
+    return d <= tol ? 3 + d : null;
+  };
+  const suggest = (q) => { q = canon(q); if (q.length < 2) return []; return all.map((o) => [o, rank(o, q)]).filter(([, r]) => r != null).sort((a, b) => a[1] - b[1] || b[0].n - a[0].n || a[0].label.localeCompare(b[0].label, 'fr')).slice(0, 7).map(([o]) => o); };
+
+  inputs.forEach((inp, idx) => {
+    const box = document.createElement('ul'), id = `zone-sugg-${idx}`;
+    box.className = 'sugg'; box.id = id; box.setAttribute('role', 'listbox'); box.hidden = true;
+    inp.parentElement.style.position = 'relative';
+    inp.parentElement.appendChild(box);
+    inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-autocomplete', 'list'); inp.setAttribute('aria-controls', id); inp.setAttribute('aria-expanded', 'false'); inp.autocomplete = 'off';
+    let items = [], cur = -1;
+    const close = () => { box.hidden = true; cur = -1; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); };
+    const mark = () => { [...box.children].forEach((li, i) => li.setAttribute('aria-selected', i === cur)); if (cur >= 0) inp.setAttribute('aria-activedescendant', `${id}-${cur}`); else inp.removeAttribute('aria-activedescendant'); };
+    const choose = (o) => { inp.value = o.label; close(); inp.dispatchEvent(new Event('input', { bubbles: true })); };
+    const open = () => {
+      items = suggest(inp.value);
+      if (!items.length) return close();
+      box.innerHTML = items.map((o, i) => `<li role="option" id="${id}-${i}" data-i="${i}"><b>${esc(o.label)}</b><span>${o.kind}${o.kind === 'Ville' ? ` · ${o.n} formation${o.n > 1 ? 's' : ''}` : ''}</span></li>`).join('');
+      box.hidden = false; cur = -1; inp.setAttribute('aria-expanded', 'true');
+    };
+    inp.addEventListener('input', (e) => { if (e.isTrusted) open(); });
+    inp.addEventListener('focus', open);
+    inp.addEventListener('blur', () => setTimeout(close, 120));
+    inp.addEventListener('keydown', (e) => {
+      if (box.hidden) { if (e.key === 'ArrowDown') open(); return; }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); cur = (cur + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; mark(); }
+      else if (e.key === 'Enter' && cur >= 0) { e.preventDefault(); choose(items[cur]); }
+      else if (e.key === 'Escape') close();
+    });
+    box.addEventListener('mousedown', (e) => { const li = e.target.closest('li'); if (li) { e.preventDefault(); choose(items[+li.dataset.i]); } });
+  });
+})();

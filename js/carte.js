@@ -7,7 +7,7 @@ let [city, sel] = decodeURIComponent(location.hash.slice(1)).split('/');
 let grp = [], view = []; // grp : formations de la bulle cliquée ; view : formations visibles à l'écran
 const MAX_VIEW = 60; // au-delà, la liste de la zone affichée serait trop longue : on garde le résumé par ville
 const map = createMap($('#emap'), (e) => {
-  if (e.ids) { grp = e.ids.map(byId); city = sel = undefined; } else if (e.id) { sel = e.id; city = byId(sel).ville; grp = []; }
+  if (e.ids) { grp = e.ids.map(byId); city = sel = undefined; } else if (e.id) { sel = e.id; city = cityName.get(byId(sel)); grp = []; }
   render();
   if (innerWidth <= 700) $('#panel').scrollIntoView({ behavior: 'smooth' });
 }, (ids) => { view = ids.map(byId); if (!city && !grp.length) render(); });
@@ -26,13 +26,15 @@ function render() {
   history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + (city ? '#' + encodeURIComponent(city + (sel ? '/' + sel : '')) : ''));
   map.update({ villes, city, sel, numbers: new Map(set.map((m, i) => [m.ifc, i + 1])) });
   $('[data-reset]').hidden = !c && !grp.length;
-  $('#sub').textContent = `${list.length} formation${list.length > 1 ? 's' : ''} · session 2025 · France métropolitaine`;
+  $('#sub').textContent = `${list.length} formation${list.length > 1 ? 's' : ''} · session 2025`;
+  const far = list.filter(isFar); // outre-mer et étranger : hors de la vue d'arrivée, accessibles par ce bouton
+  const wb = $('[data-world]'); wb.hidden = !far.length; wb.dataset.n = far.length; wb.textContent = map.isWorld() ? '← Vue France' : `Outre-mer et étranger (${far.length})`;
 
-  const horsHtml = hors.length ? `<p class="muted">${hors.length} formation${hors.length > 1 ? 's' : ''} hors de la carte (outre-mer ou lieu non localisé) : <a href="formations.html${qs ? '?' + qs : ''}">voir dans la liste</a>.</p>` : '';
+  const horsHtml = hors.length ? `<p class="muted">${hors.length} formation${hors.length > 1 ? 's' : ''} sans lieu localisé, absente${hors.length > 1 ? 's' : ''} de la carte : <a href="formations.html${qs ? '?' + qs : ''}">voir dans la liste</a>.</p>` : '';
   const m = sel && byId(sel);
   $('#panel').innerHTML = m ? `
-    <button class="back" data-back>Formations à ${esc(m.ville)}</button>
-    <p class="eyebrow">${esc(m.etab)} · ${esc(m.ville)}</p>
+    <button class="back" data-back>Formations à ${esc(cityName.get(m) ?? m.ville)}</button>
+    <p class="eyebrow">${esc(m.etab)} · ${esc(m.ville || cityName.get(m))}</p>
     <h2 class="m-0">${esc(nom(m))}</h2>
     <p class="muted m-0">${esc(GROUPES[m.groupe])} · discipline Lettres, sciences du langage, arts</p>
     ${chips(m)}
@@ -74,7 +76,7 @@ document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-city],[data-id],[data-reset],[data-back]');
   if (!t || !t.closest('#map, #panel')) return;
   if (t.dataset.city) { city = t.dataset.city; sel = undefined; grp = []; }
-  else if (t.dataset.id) { sel = t.dataset.id; city = byId(sel).ville; grp = []; }
+  else if (t.dataset.id) { sel = t.dataset.id; city = cityName.get(byId(sel)); grp = []; }
   else if (t.hasAttribute('data-reset')) { if (!city) map.home(); city = sel = undefined; grp = []; }
   else sel = undefined;
   render();
@@ -84,6 +86,8 @@ let timer;
 const apply = () => { ['q', 'zone', 'groupe', 'mention'].forEach((k) => f[k] = $('#' + k).value); f.alt = $('#alt').checked; f.tauxMin = +$('#taux-min').value; render(); }; // la ville ouverte reste affichée tant qu'elle correspond aux filtres (render() la referme sinon)
 $('#search').addEventListener('input', (e) => { clearTimeout(timer); timer = setTimeout(apply, e.target.type === 'search' ? 250 : 0); });
 $('#search').addEventListener('submit', (e) => { e.preventDefault(); apply(); });
+$('[data-world]').addEventListener('click', () => (map.isWorld() ? map.home() : map.world()));
+map.map?.on('zoomend', () => { const w = $('[data-world]'); if (!w.hidden) w.textContent = map.isWorld() ? '← Vue France' : `Outre-mer et étranger (${w.dataset.n})`; });
 $$('[data-zoom]').forEach((b) => b.addEventListener('click', () => map.zoomBy(+b.dataset.zoom)));
 $('#tb-toggle').addEventListener('click', (e) => { const o = $('#search').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); e.currentTarget.textContent = o ? 'Moins de filtres' : 'Plus de filtres'; });
 render();

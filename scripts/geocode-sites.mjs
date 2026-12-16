@@ -28,10 +28,10 @@ function names(m) {
 const SKIP = new Set(['Université Sorbonne Nouvelle Paris 3']);
 
 const cache = new Map();
-async function search(q) {
+async function search(q, fr = true) {
   if (!cache.has(q)) {
     await new Promise((r) => setTimeout(r, 1100));
-    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=fr&q=${encodeURIComponent(q)}`;
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5${fr ? '&countrycodes=fr' : ''}&q=${encodeURIComponent(q)}`;
     const r = await fetch(url, { headers: { 'User-Agent': 'masterlab-geocode (projet etudiant)' } });
     if (!r.ok) throw new Error(`Nominatim ${r.status} : arrêt, rien n'est écrit`);
     cache.set(q, await r.json());
@@ -40,6 +40,16 @@ async function search(q) {
 }
 
 const out = {};
+// Formations sans commune dans les données (Corte, université partenaire à l'étranger) : on place le premier lieu nommé, pays non limité.
+for (const m of window.MASTERLAB.masters.filter((x) => x.lat == null && x.lieux)) {
+  const first = String(m.lieux).split(/(?<=\))\s*[,|]\s*/)[0].replace(/\s*\(\d{2,3}[AB]?\)\s*$/, '').replace(/\(.*?\)/g, '');
+  const parts = first.split(/\s+[-–]\s+/).map((p) => p.trim()).filter(Boolean);
+  const city = parts.at(-1), place = parts.slice(0, -1).join(' ');
+  for (const q of [`${place}, ${city}`, place, city]) {
+    const hit = (await search(q, false)).find((h) => PLACES.test(h.type) || h.addresstype === 'city' || h.addresstype === 'town' || h.addresstype === 'village');
+    if (hit && norm(hit.display_name).includes(norm(city))) { out[m.ifc] = [+(+hit.lat).toFixed(5), +(+hit.lon).toFixed(5)]; break; }
+  }
+}
 for (const m of masters) {
   for (const n of names(m)) {
     const hit = (await search(`${n}, ${m.ville}`)).find((h) => PLACES.test(h.type) && km(m.lat, m.lon, +h.lat, +h.lon) < 12);
@@ -47,4 +57,4 @@ for (const m of masters) {
   }
 }
 writeFileSync('js/sites.js', `// Généré par scripts/geocode-sites.mjs (© contributeurs OpenStreetMap). Ne pas éditer à la main.\nwindow.SITES = ${JSON.stringify(out)};\n`);
-console.log(`${Object.keys(out).length} formations placées sur leur site, ${masters.length - Object.keys(out).length} au centre de la commune, ${cache.size} requêtes`);
+console.log(`${Object.keys(out).length} formations placées, ${masters.filter((m) => !out[m.ifc]).length} au centre de leur commune, ${cache.size} requêtes`);

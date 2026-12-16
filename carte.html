@@ -29,9 +29,9 @@
 
   <div class="split">
     <div class="map grow" id="map">
-      <div class="emap" id="emap" role="img" aria-label="Carte de France des Masters en lettres, langage et arts"></div>
-      <div class="tools"><button class="btn p" data-reset hidden>← Vue France</button><div class="zoom"><button class="btn" data-zoom="1.6" aria-label="Zoomer">+</button><button class="btn" data-zoom="0.625" aria-label="Dézoomer">−</button></div></div>
-      <div class="legend">Chaque point est une formation, sur son lieu de formation quand il est connu (sinon au centre de la commune). De loin, les points proches sont regroupés : clique pour zoomer · ⌘ / Ctrl + molette ou pincement pour zoomer, la molette seule fait défiler la page</div>
+      <div class="emap" id="emap" role="img" aria-label="Carte des Masters en lettres, langage et arts"></div>
+      <div class="tools"><button class="btn p" data-reset hidden>← Vue France</button><button class="btn" data-world hidden>Outre-mer et étranger</button><div class="zoom"><button class="btn" data-zoom="1.6" aria-label="Zoomer">+</button><button class="btn" data-zoom="0.625" aria-label="Dézoomer">−</button></div></div>
+      <div class="legend">Chaque point est une formation, sur son lieu de formation quand il est connu (sinon au centre de la commune). L’outre-mer et l’étranger s’affichent avec le bouton du même nom. De loin, les points proches sont regroupés : clique pour zoomer · ⌘ / Ctrl + molette ou pincement pour zoomer, la molette seule fait défiler la page</div>
     </div>
     <aside class="card col panel" id="panel" aria-live="polite"></aside>
   </div>
@@ -39,6 +39,7 @@
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/leaflet/leaflet.markercluster.js"></script>
 <script src="js/data.js"></script>
+<script src="js/departements.js"></script>
 <script src="js/app.js"></script>
 <script src="js/france-outline.js"></script>
 <script src="js/sites.js"></script>
