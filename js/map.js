@@ -13,19 +13,32 @@ function bubble(n, kind) {
   });
 }
 const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
+/** Position d'une formation : son site (js/sites.js, généré) ou, à défaut, le centre de sa commune. */
+const sitePos = (m) => window.SITES?.[m.ifc] ?? [m.lat, m.lon];
+const DOT = 30;
+/** Point d'une formation : numéroté (30 px) quand elle est dans la liste du panneau, sinon simple point (20 px). (dx, dy) l'écarte de son site, en pixels. */
+const dotIcon = (label, kind, dx = 0, dy = 0) => {
+  const d = label === '' ? 20 : DOT;
+  return L.divIcon({
+    className: 'ml-bubble', iconSize: [d, d], iconAnchor: [d / 2 - dx, d / 2 - dy],
+    html: `<div class="ml-b ${kind}" style="width:${d}px;height:${d}px;font-size:13px"><span>${label}</span></div>`,
+  });
+};
 
 /**
- * createMap(el, onClick) → { update({ villes, city, sel }), zoomBy(facteur) }
- * onClick reçoit { city } ; update reçoit les villes { ville, lat, lon, ms[] } déjà filtrées.
- * Les villes proches à l'écran sont regroupées en une bulle qui additionne leurs formations ;
- * en zoomant, les bulles se séparent (animation de Leaflet) et les nombres se répartissent.
+ * createMap(el, onClick, onView) → { update({ villes, city, sel, numbers }), zoomBy(facteur), home() }
+ * onClick reçoit { id } (un point) ou { ids } (une bulle) ; onView reçoit les identifiants des formations visibles à l'écran.
+ * update reçoit les villes { ville, lat, lon, ms[] } déjà filtrées et numbers : Map identifiant → numéro dans la liste du panneau.
+ * Chaque formation est un point, placé sur son site (campus, UFR) ou au centre de sa commune. De loin, les points
+ * proches sont regroupés en une bulle qui additionne les formations ; en zoomant, elles se séparent.
+ * Les formations d'un même site sont écartées en éventail (écart visuel, pas une position réelle).
  * Zoom : ⌘/Ctrl + molette, pincement du trackpad, double-clic ou boutons ; la molette seule fait défiler la page.
  * Sur écran tactile, un doigt fait défiler la page et deux doigts déplacent / zooment la carte.
  */
-function createMap(el, onClick) {
+function createMap(el, onClick, onView) {
   if (!window.L || !L.markerClusterGroup) {
     el.innerHTML = '<p class="map-error">La carte n’a pas pu se charger. Vérifie ta connexion, puis recharge la page. La liste des formations reste disponible.</p>';
-    return { update() {}, zoomBy() {} };
+    return { update() {}, zoomBy() {}, home() {} };
   }
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; // moins de mouvement : Leaflet n'anime plus zoom, fondus ni envol
   const map = L.map(el, {
@@ -43,7 +56,9 @@ function createMap(el, onClick) {
   map.setMinZoom(homeZoom);
   map.options.zoomSnap = 1;
 
-  const tiles = L.tileLayer(TILES, { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a>' }).addTo(map);
+  const tiles = L.tileLayer(TILES, { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a>' });
+  // En file://, aucun Referer n'est envoyé et OpenStreetMap répond 403 : on garde seulement le contour et les bulles.
+  if (location.protocol !== 'file:') tiles.addTo(map);
   // Les pays voisins (et la mer) sont voilés en gris ; la France garde les couleurs du fond, avec un léger voile bleu et un liseré.
   if (window.FRANCE_OUTLINE) {
     map.createPane('mask').style.zIndex = 250;
@@ -59,34 +74,60 @@ function createMap(el, onClick) {
   tiles.on('tileerror', () => { if (++tileErr === 3) hint('Fond de carte indisponible (hors connexion ?). Les bulles restent utilisables.', 5000); });
 
   const group = L.markerClusterGroup({
-    maxClusterRadius: 58, showCoverageOnHover: false, spiderfyOnMaxZoom: false, zoomToBoundsOnClick: true,
+    maxClusterRadius: 50, disableClusteringAtZoom: 14, showCoverageOnHover: false, spiderfyOnMaxZoom: false, zoomToBoundsOnClick: true,
     animate: !calm, animateAddingMarkers: false, removeOutsideVisibleBounds: false,
     iconCreateFunction: (c) => bubble(c.getAllChildMarkers().reduce((a, m) => a + m.options.n, 0), 'cluster'),
   }).addTo(map);
+  group.on('clusterclick', (e) => onClick({ ids: e.layer.getAllChildMarkers().map((m) => m.options.ifc) })); // Leaflet zoome en plus sur la bulle
   group.on('clustermouseover', (e) => {
-    const ms = e.layer.getAllChildMarkers(), n = ms.reduce((a, m) => a + m.options.n, 0);
-    e.layer.bindTooltip(`<b>${plural(n, 'formation')}</b><br>dans ${plural(ms.length, 'ville')} · clique pour zoomer`, { direction: 'top', offset: [0, -14], className: 'ml-tip' }).openTooltip();
+    const ms = e.layer.getAllChildMarkers(), n = ms.reduce((a, m) => a + m.options.n, 0), villes = new Set(ms.map((m) => m.options.ville));
+    e.layer.bindTooltip(`<b>${plural(n, 'formation')}</b><br>dans ${plural(villes.size, 'ville')} · clique pour zoomer`, { direction: 'top', offset: [0, -14], className: 'ml-tip' }).openTooltip();
   });
 
-  let st = { villes: [], city: undefined, sel: undefined }, sig = '', cityMarkers = new Map(), shown;
+  let st = { villes: [], city: undefined, sel: undefined, numbers: undefined }, sig = '', dots = new Map();
+  const solo = L.layerGroup().addTo(map); // formations de la liste du panneau (60 au plus) : toujours visibles et numérotées, hors des bulles
+  const SOLO_MAX = 60;
+  const lab = (m) => st.numbers?.get(m.options.ifc) ?? ''; // le numéro est celui de la liste du panneau
   function rebuild(villes) {
-    group.clearLayers(); cityMarkers = new Map();
-    const marks = villes.map((v) => {
-      const n = v.ms.length;
-      const mk = L.marker([v.lat, v.lon], { icon: bubble(n, 'city'), n, ville: v.ville, title: `${v.ville} : ${plural(n, 'formation')}`, riseOnHover: true });
-      mk.bindTooltip(`<b>${esc(v.ville)}</b><br>${plural(n, 'formation')}`, { direction: 'top', offset: [0, -Math.round(Math.min(68, 28 + 5.2 * Math.sqrt(n)) / 2)], className: 'ml-tip' });
-      mk.on('click', () => onClick({ city: v.ville }));
-      cityMarkers.set(v.ville, mk);
+    group.clearLayers(); solo.clearLayers(); dots = new Map();
+    const size = new Map(), seen = new Map(); // formations par site : les premières au centre, les suivantes en spirale autour
+    villes.forEach((v) => v.ms.forEach((m) => size.set(sitePos(m).join(), (size.get(sitePos(m).join()) ?? 0) + 1)));
+    const marks = villes.flatMap((v) => v.ms.map((m, i) => {
+      const p = sitePos(m), k = p.join(), j = seen.get(k) ?? 0;
+      seen.set(k, j + 1);
+      const r = size.get(k) > 1 ? 22 * Math.sqrt(j) : 0, a = j * 2.4;
+      const off = [r * Math.cos(a), r * Math.sin(a)];
+      const mk = L.marker(p, { icon: dotIcon('', 'city', ...off), n: 1, ville: v.ville, ifc: m.ifc, off, title: `${nom(m)} · ${m.etab}`, riseOnHover: true });
+      mk.bindTooltip(`<b>${esc(nom(m))}</b><br>${esc(m.etab)} · ${esc(m.ville)}<br><span class="muted">${window.SITES?.[m.ifc] ? 'Lieu de formation' : 'Position : centre de la commune'}${size.get(k) > 1 ? ' · points écartés pour rester lisibles' : ''}</span>`, { direction: 'top', offset: [0, -DOT / 2], className: 'ml-tip' });
+      mk.on('click', () => onClick({ id: m.ifc }));
+      mk._l = ''; mk._k = 'city'; mk._solo = false;
+      dots.set(m.ifc, mk);
       return mk;
-    });
+    }));
     group.addLayers(marks);
   }
-  function mark(city) { // ville sélectionnée : pastille marine
-    if (shown && shown !== city) { const m = cityMarkers.get(shown); m?.setIcon(bubble(m.options.n, 'city')); }
-    const m = cityMarkers.get(city);
-    if (m) m.setIcon(bubble(m.options.n, 'city sel'));
-    shown = city;
+  /** Numéros (liste du panneau) et point sélectionné (marine) : on ne remplace que les icônes qui changent. */
+  function relabel() {
+    const pin = st.numbers && st.numbers.size <= SOLO_MAX;
+    dots.forEach((m, id) => {
+      const want = !!pin && st.numbers.has(id);
+      if (m._solo !== want) { m._solo = want; if (want) { group.removeLayer(m); solo.addLayer(m); } else { solo.removeLayer(m); group.addLayer(m); } }
+      const l = lab(m), k = id === st.sel ? 'city sel' : 'city';
+      if (m._l === l && m._k === k) return;
+      m._l = l; m._k = k;
+      m.setIcon(dotIcon(l, k, ...m.options.off)); m.setZIndexOffset(k === 'city sel' ? 1000 : 0);
+    });
   }
+  let viewTimer, viewSig = ''; // formations visibles à l'écran (même celles regroupées dans une bulle)
+  function reportView() {
+    clearTimeout(viewTimer);
+    viewTimer = setTimeout(() => {
+      const b = map.getBounds(), ids = [...dots.values()].filter((m) => b.contains(m.getLatLng())).map((m) => m.options.ifc), sg = ids.join();
+      if (sg !== viewSig) { viewSig = sg; onView?.(ids); }
+    }, 150);
+  }
+  map.on('moveend', reportView);
+  const home = () => (calm ? map.setView(fb.getCenter(), homeZoom, { animate: false }) : map.flyTo(fb.getCenter(), homeZoom, { duration: 0.9 }));
 
   let target = null, anchor, wheelTimer;
   function flush() {
@@ -113,16 +154,18 @@ function createMap(el, onClick) {
   return {
     map,
     zoomBy,
+    home,
     update(next) {
       const prevCity = st.city;
       st = { ...st, ...next };
-      const s = st.villes.map((v) => `${v.ville}:${v.ms.length}`).join('|');
-      if (s !== sig) { sig = s; rebuild(st.villes); shown = undefined; }
-      mark(st.city);
-      if (st.city && st.city !== prevCity) {
+      const s = st.villes.map((v) => v.ms.map((m) => m.ifc).join()).join('|');
+      if (s !== sig) { sig = s; rebuild(st.villes); reportView(); }
+      relabel();
+      if (st.city && st.city !== prevCity) { // vue sur les formations de la ville
         const v = st.villes.find((x) => x.ville === st.city);
-        if (v) calm ? map.setView([v.lat, v.lon], 12, { animate: false }) : map.flyTo([v.lat, v.lon], 12, { duration: 0.9 });
-      } else if (!st.city && prevCity) calm ? map.setView(fb.getCenter(), homeZoom, { animate: false }) : map.flyTo(fb.getCenter(), homeZoom, { duration: 0.9 });
+        const opts = { maxZoom: 16, padding: [60, 60] };
+        if (v) { const b = L.latLngBounds(v.ms.map(sitePos)); calm ? map.fitBounds(b, { ...opts, animate: false }) : map.flyToBounds(b, { ...opts, duration: 0.9 }); }
+      } else if (!st.city && prevCity) home();
     },
   };
 }

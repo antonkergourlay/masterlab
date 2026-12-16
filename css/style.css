@@ -378,3 +378,18 @@ table.cmp { width: 100%; border-collapse: separate; border-spacing: 0; table-lay
 .pick-grp { margin: 10px 12px 2px; font: 500 12px var(--sub); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .pick-pop button[aria-pressed="true"] { background: var(--blue-soft); color: var(--blue); font-weight: 600; }
 .cmp thead td { border-top: 3px solid var(--sky); }
+
+/* Comparateur plein : choix de la formation à remplacer */
+.swap { width: min(440px, calc(100% - 32px)); padding: 24px; border: 1px solid var(--line); border-top: 3px solid var(--sky); border-radius: var(--radius); box-shadow: 0 18px 50px rgba(5, 22, 66, .25); color: var(--ink); animation: pop .18s var(--ease); }
+.swap::backdrop { background: rgba(5, 22, 66, .35); }
+.swap h2 { margin: 0 0 6px; }
+.swap p { margin: 0 0 14px; }
+.swap .btn:not(.ghost) { justify-content: flex-start; text-align: left; height: auto; min-height: 44px; padding: 10px 14px; white-space: normal; }
+.swap .col { align-items: stretch; }
+.swap .row { margin-top: 16px; }
+
+/* Message avec actions (ajout au comparateur) */
+.toast { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 32px); }
+.toast a, .toast button { padding: 0; border: 0; background: none; color: #fff; font: 600 15px var(--head); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.toast a:hover, .toast button:hover { color: var(--sky-soft); }
+.toast a:focus-visible, .toast button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 3px; }

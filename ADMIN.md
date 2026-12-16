@@ -51,6 +51,8 @@ Le dossier doit contenir `Données des candidatures-20261118/fr-esr-mon_master_2
 ### Position des formations
 Les villes et coordonnées de l'API Masters-stats se sont révélées incohérentes pour plusieurs formations (par exemple une formation lyonnaise placée à « Ampus »). Le script lit donc le premier lieu de formation déclaré sur Mon Master (« … - VILLE (département) ») et le géocode avec geo.api.gouv.fr. Une formation dont le lieu n'est pas lisible reste sans position : elle est listée sous la carte, jamais placée au hasard. L'outre-mer n'est pas placé sur la carte non plus.
 
+Chaque formation est un point de la carte. Sa position fine (campus ou UFR nommé dans le lieu de formation) vient de `js/sites.js`, généré par `node scripts/geocode-sites.mjs` (Nominatim / OpenStreetMap, 1 requête par seconde, à relancer après un nouveau `build-data`). Une formation dont le site n'est pas trouvé reste au centre de sa commune. Les formations d'un même site sont écartées en éventail à l'écran : c'est un écart visuel, pas une position réelle.
+
 ### Limites à connaître
 - Les candidats sont comptés **par formation** ; ne jamais additionner des candidats de formations différentes sans dire « candidatures ».
 - 2023 : une seule phase d'admission, pas de BUT séparé. 2024-2025 : phases principale et complémentaire. Les comparaisons entre sessions utilisent la phase principale et l'indiquent.
@@ -71,7 +73,7 @@ Les villes et coordonnées de l'API Masters-stats se sont révélées incohéren
 
 ## 4. Déploiement
 1. Cloner le dépôt : `git clone https://github.com/antonkergourlay/masterlab.git`
-2. Ouvrir `index.html` dans le navigateur, **ou** lancer un serveur : `npm start` (équivaut à `npx http-server -c-1 -p 5500 .`) puis ouvrir `http://localhost:5500`. L'extension *Live Server* de VSCode convient aussi.
+2. Ouvrir `index.html` dans le navigateur, **ou** lancer un serveur : `npm start` (équivaut à `npx http-server -c-1 -p 5500 .`) puis ouvrir `http://localhost:5500`. L'extension *Live Server* de VSCode convient aussi. En ouvrant `index.html` directement (`file://`), la carte n'a pas de fond détaillé (contour de la France et bulles seulement) : OpenStreetMap refuse les requêtes sans en-tête `Referer`. Utiliser un serveur pour avoir le fond.
 3. Production : copier le dépôt (sans `node_modules/` ni `scripts/`) sur un hébergement statique. Aucun `npm install` n'est nécessaire ; il ne sert à rien pour le site (Leaflet est déjà dans `vendor/leaflet/`).
 
 ## 5. Configuration

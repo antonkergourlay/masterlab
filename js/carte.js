@@ -4,11 +4,14 @@ const f = { q: params.get('q') || '', zone: params.get('zone') || '', groupe: pa
 ['q', 'zone', 'groupe', 'mention'].forEach((k) => $('#' + k).value = f[k]);
 // État de la carte dans l'adresse (#Ville/id) : au retour d'une fiche, la carte revient au même zoom.
 let [city, sel] = decodeURIComponent(location.hash.slice(1)).split('/');
+let grp = [], view = []; // grp : formations de la bulle cliquée ; view : formations visibles à l'écran
+const MAX_VIEW = 60; // au-delà, la liste de la zone affichée serait trop longue : on garde le résumé par ville
 const map = createMap($('#emap'), (e) => {
-  if (e.city) { city = e.city; sel = undefined; } else if (e.id) { sel = e.id; city = byId(sel).ville; }
+  if (e.ids) { grp = e.ids.map(byId); city = sel = undefined; } else if (e.id) { sel = e.id; city = byId(sel).ville; grp = []; }
   render();
   if (innerWidth <= 700) $('#panel').scrollIntoView({ behavior: 'smooth' });
-});
+}, (ids) => { view = ids.map(byId); if (!city && !grp.length) render(); });
+const mini = (x, i) => `<button class="mini" data-id="${esc(x.ifc)}"><span class="eyebrow">${i + 1} · ${esc(x.etab)}</span><br><b>${esc(nom(x))}</b><br>${chips(x)}</button>`;
 const queryString = () => new URLSearchParams(Object.entries({ q: f.q, zone: f.zone, groupe: f.groupe, mention: f.mention }).filter(([, v]) => v)).toString();
 
 function render() {
@@ -16,10 +19,13 @@ function render() {
   const c = villes.find((x) => x.ville === city);
   if (!c) city = sel = undefined;
   if (!c?.ms.some((m) => m.ifc === sel)) sel = undefined;
+  grp = grp.filter((m) => list.includes(m)); // un filtre peut retirer des formations de la bulle
+  const vis = view.filter((m) => list.includes(m));
+  const set = c ? c.ms : grp.length ? grp : vis.length && vis.length <= MAX_VIEW ? vis : []; // formations numérotées : celles de la liste du panneau
   const qs = queryString();
   history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + (city ? '#' + encodeURIComponent(city + (sel ? '/' + sel : '')) : ''));
-  map.update({ villes, city, sel });
-  $('[data-reset]').hidden = !c;
+  map.update({ villes, city, sel, numbers: new Map(set.map((m, i) => [m.ifc, i + 1])) });
+  $('[data-reset]').hidden = !c && !grp.length;
   $('#sub').textContent = `${list.length} formation${list.length > 1 ? 's' : ''} · session 2025 · France métropolitaine`;
 
   const horsHtml = hors.length ? `<p class="muted">${hors.length} formation${hors.length > 1 ? 's' : ''} hors de la carte (outre-mer ou lieu non localisé) : <a href="formations.html${qs ? '?' + qs : ''}">voir dans la liste</a>.</p>` : '';
@@ -41,14 +47,23 @@ function render() {
   : c ? `
     <p class="eyebrow">${c.ms.length} formation${c.ms.length > 1 ? 's' : ''}</p>
     <h2 class="m-0">${esc(c.ville)}</h2>
-    ${c.ms.map((x, i) => `<button class="mini" data-id="${esc(x.ifc)}"><span class="eyebrow">${i + 1} · ${esc(x.etab)}</span><br><b>${esc(nom(x))}</b><br>${chips(x)}</button>`).join('')}`
+    ${c.ms.map(mini).join('')}`
+  : grp.length ? `
+    <p class="eyebrow">Bulle sélectionnée</p>
+    <h2 class="m-0">${grp.length} formation${grp.length > 1 ? 's' : ''}</h2>
+    ${grp.map(mini).join('')}`
+  : vis.length && vis.length <= MAX_VIEW ? `
+    <p class="eyebrow">Zone affichée</p>
+    <h2 class="m-0">${vis.length} formation${vis.length > 1 ? 's' : ''}</h2>
+    <p class="muted m-0">La liste suit la carte : déplace-la ou zoome pour la changer.</p>
+    ${vis.map(mini).join('')}`
   : list.length ? `
     <h2 class="m-0">${list.length} formation${list.length > 1 ? 's' : ''} trouvée${list.length > 1 ? 's' : ''}</h2>
-    <p>Clique sur une bulle ou une ville pour zoomer.</p>
+    <p>Clique sur une bulle pour lister ses formations, ou zoome : sous ${MAX_VIEW} formations dans la zone, elles sont listées ici.</p>
     ${villes.slice().sort((a, b) => b.ms.length - a.ms.length).map((x) => `<button class="mini" data-city="${esc(x.ville)}"><b>${esc(x.ville)}</b> <span class="muted">· ${x.ms.length} formation${x.ms.length > 1 ? 's' : ''}</span></button>`).join('')}
     ${horsHtml}<a href="formations.html${qs ? '?' + qs : ''}">Voir ces résultats en liste →</a>`
   : '<h2 class="m-0">Aucune formation</h2><p>Aucun Master ne correspond à ces critères. Élargis ta recherche.</p><a class="btn" href="carte.html">Effacer la recherche</a>';
-  const key = (city || '') + '/' + (sel || ''); // fondu du panneau seulement quand son contenu change (pas à chaque frappe)
+  const key = (city || '') + '/' + (sel || '') + '/' + grp.length; // fondu du panneau seulement quand son contenu change (pas à chaque frappe)
   if (key !== panelKey) { panelKey = key; const p = $('#panel'); p.classList.remove('fresh'); void p.offsetWidth; p.classList.add('fresh'); }
   syncButtons();
 }
@@ -58,9 +73,9 @@ let panelKey;
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-city],[data-id],[data-reset],[data-back]');
   if (!t || !t.closest('#map, #panel')) return;
-  if (t.dataset.city) { city = t.dataset.city; sel = undefined; }
-  else if (t.dataset.id) { sel = t.dataset.id; city = byId(sel).ville; }
-  else if (t.hasAttribute('data-reset')) city = sel = undefined;
+  if (t.dataset.city) { city = t.dataset.city; sel = undefined; grp = []; }
+  else if (t.dataset.id) { sel = t.dataset.id; city = byId(sel).ville; grp = []; }
+  else if (t.hasAttribute('data-reset')) { if (!city) map.home(); city = sel = undefined; grp = []; }
   else sel = undefined;
   render();
 });

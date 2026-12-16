@@ -1,6 +1,6 @@
 $('#groupe').innerHTML = groupeOptions();
 const list = filterMasters(), { villes } = byCity(list);
-const map = createMap($('#emap'), (e) => { if (e.city) location.href = 'carte.html#' + encodeURIComponent(e.city); });
+const map = createMap($('#emap'), (e) => { if (e.id) location.href = 'carte.html#' + encodeURIComponent(byId(e.id).ville + '/' + e.id); });
 map.update({ villes });
 
 const sum = (k) => list.reduce((a, m) => a + (S(m)[k] ?? 0), 0);

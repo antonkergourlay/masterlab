@@ -177,11 +177,14 @@ if (matchMedia('(hover: hover)').matches) {
 }
 
 /* Messages courts */
-function toast(msg) {
+/** actions : [{ label, href }] (lien) ou [{ label, run }] (bouton) ; le message reste plus longtemps pour laisser le temps de cliquer. */
+function toast(msg, actions = []) {
   $('.toast')?.remove();
-  document.body.insertAdjacentHTML('beforeend', `<div class="toast" role="status">${esc(msg)}</div>`);
+  document.body.insertAdjacentHTML('beforeend', `<div class="toast" role="status"><span>${esc(msg)}</span>${actions.map((a, i) => (a.href ? `<a href="${esc(a.href)}">${esc(a.label)}</a>` : `<button type="button" data-act="${i}">${esc(a.label)}</button>`)).join('')}</div>`);
   const t = $('.toast'); // on garde l'élément : un second toast ne doit pas être retiré par le minuteur du premier
-  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 160); }, 2600);
+  const close = () => { t.classList.add('out'); setTimeout(() => t.remove(), 160); };
+  t.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) { actions[+b.dataset.act].run(); close(); } });
+  setTimeout(close, actions.length ? 6000 : 2600);
 }
 
 /** Chiffre qui monte de 0 à sa valeur (sauf si l'utilisateur préfère moins de mouvement). */
@@ -193,17 +196,40 @@ function countUp(el, to, format = fmt) {
 }
 
 /* ---------- Comparateur (3 formations au plus, mémorisé dans ce navigateur) ---------- */
-const cmps = () => store.get('cmp', []);
+const cmps = () => store.get('cmp', []).filter(byId); // un identifiant inconnu (ancienne version des données) ne doit pas occuper une des 3 places
 function syncButtons() {
   $$('[data-cmp]').forEach((b) => { const on = cmps().includes(b.dataset.cmp); b.setAttribute('aria-pressed', on); b.textContent = on ? '✓ Comparé' : 'Comparer'; });
+}
+/** Après un ajout : aller au comparateur, ou annuler (retour à la liste d'avant). */
+const cmpActions = (prev) => [
+  { label: 'Voir le comparateur', href: 'comparateur.html' },
+  { label: 'Annuler', run: () => { store.set('cmp', prev); toast('Annulé'); syncButtons(); document.dispatchEvent(new Event('ml:change')); } },
+];
+/** Comparateur plein : on propose de remplacer l'une des 3 formations plutôt que de refuser. */
+function askSwap(id) {
+  $('#swap')?.remove();
+  document.body.insertAdjacentHTML('beforeend', `<dialog id="swap" class="swap" aria-labelledby="swap-t">
+    <h2 class="h3" id="swap-t">Comparateur plein</h2>
+    <p class="muted">Remplacer quelle formation par « ${esc(nom(byId(id)))} » ?</p>
+    <div class="col gap-8">${cmps().map((x) => `<button type="button" class="btn" data-swap="${esc(x)}">${esc(nom(byId(x)))}</button>`).join('')}</div>
+    <div class="row between"><a href="comparateur.html">Voir le comparateur</a><button type="button" class="btn ghost" data-close>Annuler</button></div>
+  </dialog>`);
+  const d = $('#swap');
+  d.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-swap]');
+    if (t) { const prev = cmps(); store.set('cmp', prev.map((x) => (x === t.dataset.swap ? id : x))); toast('Formation remplacée', cmpActions(prev)); syncButtons(); document.dispatchEvent(new Event('ml:change')); }
+    if (t || e.target === d || e.target.closest('[data-close]')) d.close();
+  });
+  d.addEventListener('close', () => d.remove());
+  d.showModal();
 }
 document.addEventListener('click', (e) => {
   const cmp = e.target.closest('[data-cmp]');
   if (!cmp) return;
   const id = cmp.dataset.cmp, list = cmps();
   if (list.includes(id)) { store.set('cmp', list.filter((x) => x !== id)); toast('Retiré du comparateur'); }
-  else if (list.length >= 3) toast('3 formations au plus dans le comparateur');
-  else { store.set('cmp', [...list, id]); toast(`Ajouté au comparateur (${list.length + 1}/3)`); }
+  else if (list.length >= 3) { askSwap(id); return; }
+  else { store.set('cmp', [...list, id]); toast(`Ajouté au comparateur (${list.length + 1}/3)`, cmpActions(list)); }
   syncButtons(); document.dispatchEvent(new Event('ml:change'));
 });
 
