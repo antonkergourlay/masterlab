@@ -19,7 +19,7 @@ puis <http://localhost:5500>. Aucune installation n'est nécessaire (Leaflet est
 | `formations.html` | liste filtrable (mots-clés, zone, mention, alternance, taux d'accès) et triable |
 | `fiche.html?id=…` | admission, 3 sessions, origine des admis, position nationale, insertion de la discipline |
 | `comparateur.html` | jusqu'à 3 formations côte à côte |
-| `quiz.html` | 5 questions, résultat en « X critères sur Y » |
+| `quiz.html` | 7 ou 8 questions (la mention n'est demandée qu'après un choix de domaine), résultat en « X critères sur Y » |
 
 ## Données
 Générées par `scripts/build-data.mjs` à partir des CSV officiels et de deux API publiques :

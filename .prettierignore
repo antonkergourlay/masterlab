@@ -1,0 +1,9 @@
+vendor/
+graphify-out/
+maquettes-accueil/
+js/data.js
+js/sites.js
+js/departements.js
+js/regions-map.js
+js/france-outline.js
+*.html

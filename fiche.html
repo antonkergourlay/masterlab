@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Fiche d’un Master en lettres, langage et arts : places, candidats, taux d’accès, origine des admis et insertion professionnelle de la discipline.">
 <title>Fiche formation · Master Lab</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,7 +12,27 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-page="formations">
-<main id="fiche"></main>
+<a class="skip" href="#fiche">Aller au contenu</a>
+<header class="hd">
+  <button class="burger" aria-label="Menu" aria-expanded="false" aria-controls="nav-principale"></button>
+  <a class="logo" href="index.html" aria-label="Master Lab, accueil"><img src="assets/logo.svg" alt="">MasterLab</a>
+  <nav id="nav-principale" aria-label="Navigation principale">
+    <a href="index.html">Accueil</a>
+    <a href="carte.html">Carte interactive</a>
+    <a href="formations.html" class="on" aria-current="page">Formations</a>
+    <a href="comparateur.html">Comparateur</a>
+    <a href="quiz.html">Quiz</a>
+  </nav>
+</header>
+<main id="fiche" tabindex="-1"></main>
+<div class="ft-gap"></div>
+<footer class="ft">
+  <div class="in">
+    <div class="brand"><img src="assets/logo.svg" alt="">MasterLab</div>
+    <nav aria-label="Pied de page"><a href="carte.html">Carte interactive</a><a href="formations.html">Formations</a><a href="comparateur.html">Comparateur</a><a href="quiz.html">Quiz</a><a href="mentions-legales.html">Mentions légales</a></nav>
+    <p class="base">© 2026 Master Lab · SAÉ 3.01 / 3.03, BUT MMI Laval · Données MESRI-SIES (Mon Master, insertion des diplômés), Licence Ouverte<span id="data-date"></span> · Le taux d’accès est un calcul Master Lab, pas un taux officiel.</p>
+  </div>
+</footer>
 <script src="js/data.js"></script>
 <script src="js/app.js"></script>
 <script src="js/fiche.js"></script>

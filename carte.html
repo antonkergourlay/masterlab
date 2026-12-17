@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Carte interactive des Masters publics en lettres, langage et arts : filtre par mot-clé, zone ou mention, puis ouvre la fiche de chaque formation.">
 <title>Carte interactive · Master Lab</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
@@ -13,11 +14,23 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-page="carte">
-<main class="wrap col gap-20 pt-32">
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="hd">
+  <button class="burger" aria-label="Menu" aria-expanded="false" aria-controls="nav-principale"></button>
+  <a class="logo" href="index.html" aria-label="Master Lab, accueil"><img src="assets/logo.svg" alt="">MasterLab</a>
+  <nav id="nav-principale" aria-label="Navigation principale">
+    <a href="index.html">Accueil</a>
+    <a href="carte.html" class="on" aria-current="page">Carte interactive</a>
+    <a href="formations.html">Formations</a>
+    <a href="comparateur.html">Comparateur</a>
+    <a href="quiz.html">Quiz</a>
+  </nav>
+</header>
+<main class="wrap col gap-20 pt-32" id="main" tabindex="-1">
   <div><h1>Carte interactive</h1><p class="muted fs-15 mt-8" id="sub"></p></div>
   <form class="toolbar" id="search" role="search" aria-label="Filtrer les formations">
     <div><label for="q">Mots-clés</label><input type="search" id="q" name="q" placeholder="ex. jeu vidéo, design" autocomplete="off"></div>
-    <div><label for="zone">Zone géographique</label><input type="search" id="zone" name="zone" placeholder="ex. Bretagne, Lyon" autocomplete="off"></div>
+    <div><label for="zone">Zone géographique</label><input type="text" id="zone" name="zone" placeholder="ex. Bretagne, Lyon" autocomplete="off"></div>
     <div><label for="groupe">Groupe de mentions</label><select id="groupe" name="groupe"></select></div>
     <div class="tb-more"><label for="mention">Mention</label><select id="mention" name="mention"><option value="">Toutes</option></select></div>
     <div class="tb-more"><label for="taux-min">Taux d’accès</label>
@@ -29,13 +42,21 @@
 
   <div class="split">
     <div class="map grow" id="map">
-      <div class="emap" id="emap" role="img" aria-label="Carte des Masters en lettres, langage et arts"></div>
+      <div class="emap" id="emap" role="region" aria-label="Carte des Masters en lettres, langage et arts"></div>
       <div class="tools"><button class="btn p" data-reset hidden>← Vue France</button><button class="btn" data-world hidden>Outre-mer et étranger</button><div class="zoom"><button class="btn" data-zoom="1.6" aria-label="Zoomer">+</button><button class="btn" data-zoom="0.625" aria-label="Dézoomer">−</button></div></div>
       <div class="legend">Chaque point est une formation, sur son lieu de formation quand il est connu (sinon au centre de la commune). L’outre-mer et l’étranger s’affichent avec le bouton du même nom. De loin, les points proches sont regroupés : clique pour zoomer · ⌘ / Ctrl + molette ou pincement pour zoomer, la molette seule fait défiler la page</div>
     </div>
     <aside class="card col panel" id="panel" aria-live="polite"></aside>
   </div>
 </main>
+<div class="ft-gap"></div>
+<footer class="ft">
+  <div class="in">
+    <div class="brand"><img src="assets/logo.svg" alt="">MasterLab</div>
+    <nav aria-label="Pied de page"><a href="carte.html">Carte interactive</a><a href="formations.html">Formations</a><a href="comparateur.html">Comparateur</a><a href="quiz.html">Quiz</a><a href="mentions-legales.html">Mentions légales</a></nav>
+    <p class="base">© 2026 Master Lab · SAÉ 3.01 / 3.03, BUT MMI Laval · Données MESRI-SIES (Mon Master, insertion des diplômés), Licence Ouverte<span id="data-date"></span> · Le taux d’accès est un calcul Master Lab, pas un taux officiel.</p>
+  </div>
+</footer>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/leaflet/leaflet.markercluster.js"></script>
 <script src="js/data.js"></script>

@@ -4,7 +4,8 @@
   "description": "Master Lab : explorer les Masters publics en lettres, sciences du langage, arts (SAÉ 3.01/3.03, BUT MMI Laval)",
   "scripts": {
     "start": "npx http-server -c-1 -p 5500 .",
-    "data": "node scripts/build-data.mjs"
+    "data": "node scripts/build-data.mjs",
+    "format": "npx prettier@3 --write css js"
   },
   "repository": {
     "type": "git",

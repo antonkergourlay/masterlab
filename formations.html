@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Liste des Masters publics en lettres, sciences du langage et arts, avec filtres et tri par taux d’accès, places, candidatures ou insertion.">
 <title>Formations · Master Lab</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,7 +12,19 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-page="formations">
-<main class="wrap col gap-20 pt-32">
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="hd">
+  <button class="burger" aria-label="Menu" aria-expanded="false" aria-controls="nav-principale"></button>
+  <a class="logo" href="index.html" aria-label="Master Lab, accueil"><img src="assets/logo.svg" alt="">MasterLab</a>
+  <nav id="nav-principale" aria-label="Navigation principale">
+    <a href="index.html">Accueil</a>
+    <a href="carte.html">Carte interactive</a>
+    <a href="formations.html" class="on" aria-current="page">Formations</a>
+    <a href="comparateur.html">Comparateur</a>
+    <a href="quiz.html">Quiz</a>
+  </nav>
+</header>
+<main class="wrap col gap-20 pt-32" id="main" tabindex="-1">
   <div class="row between">
     <div><h1>Formations</h1><p class="muted fs-15 mt-8" id="count" role="status"></p></div>
     <div class="row">
@@ -30,10 +43,10 @@
     <aside class="card col" id="filters">
       <h2 class="h3">Filtres</h2>
       <div><label for="q">Mots-clés</label><input type="search" id="q" placeholder="ex. jeu vidéo, design" autocomplete="off"></div>
-      <div><label for="zone">Zone géographique</label><input type="search" id="zone" placeholder="ex. Bretagne, Lyon" autocomplete="off"></div>
+      <div><label for="zone">Zone géographique</label><input type="text" id="zone" placeholder="ex. Bretagne, Lyon" autocomplete="off"></div>
       <div><label for="groupe">Groupe de mentions</label><select id="groupe"></select></div>
       <div><label for="mention">Mention</label><select id="mention"></select></div>
-      <div><label for="taux-min">Taux d’accès minimum <span id="taux-help"></span></label>
+      <div><div class="label-help"><label for="taux-min">Taux d’accès minimum</label><span id="taux-help"></span></div>
         <select id="taux-min"><option value="0">Peu importe</option><option value="10">10 % et plus</option><option value="20">20 % et plus</option><option value="30">30 % et plus</option></select></div>
       <label class="check"><input type="checkbox" id="alt"> En alternance uniquement</label>
       <button class="btn" id="clear">Effacer les filtres</button>
@@ -42,6 +55,14 @@
     <div class="col grow" id="list"></div>
   </div>
 </main>
+<div class="ft-gap"></div>
+<footer class="ft">
+  <div class="in">
+    <div class="brand"><img src="assets/logo.svg" alt="">MasterLab</div>
+    <nav aria-label="Pied de page"><a href="carte.html">Carte interactive</a><a href="formations.html">Formations</a><a href="comparateur.html">Comparateur</a><a href="quiz.html">Quiz</a><a href="mentions-legales.html">Mentions légales</a></nav>
+    <p class="base">© 2026 Master Lab · SAÉ 3.01 / 3.03, BUT MMI Laval · Données MESRI-SIES (Mon Master, insertion des diplômés), Licence Ouverte<span id="data-date"></span> · Le taux d’accès est un calcul Master Lab, pas un taux officiel.</p>
+  </div>
+</footer>
 <script src="js/data.js"></script>
 <script src="js/departements.js"></script>
 <script src="js/app.js"></script>

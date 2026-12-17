@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Mentions légales de Master Lab, projet pédagogique du BUT MMI de Laval : éditeur, hébergement, sources des données ouvertes et cookies.">
 <title>Mentions légales · Master Lab</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,7 +12,19 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-page="mentions">
-<main class="wrap narrow col gap-20 pt-32">
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="hd">
+  <button class="burger" aria-label="Menu" aria-expanded="false" aria-controls="nav-principale"></button>
+  <a class="logo" href="index.html" aria-label="Master Lab, accueil"><img src="assets/logo.svg" alt="">MasterLab</a>
+  <nav id="nav-principale" aria-label="Navigation principale">
+    <a href="index.html">Accueil</a>
+    <a href="carte.html">Carte interactive</a>
+    <a href="formations.html">Formations</a>
+    <a href="comparateur.html">Comparateur</a>
+    <a href="quiz.html">Quiz</a>
+  </nav>
+</header>
+<main class="wrap narrow col gap-20 pt-32" id="main" tabindex="-1">
   <h1>Mentions légales</h1>
 
   <section class="card col">
@@ -49,7 +62,14 @@
     <p>Le code, les textes et la charte graphique de Master Lab sont le travail de l’équipe, dans un cadre pédagogique. Les données reprises restent soumises à la Licence Ouverte de leurs producteurs, avec mention de la source ci-dessus.</p>
   </section>
 </main>
-<script src="js/data.js"></script>
+<div class="ft-gap"></div>
+<footer class="ft">
+  <div class="in">
+    <div class="brand"><img src="assets/logo.svg" alt="">MasterLab</div>
+    <nav aria-label="Pied de page"><a href="carte.html">Carte interactive</a><a href="formations.html">Formations</a><a href="comparateur.html">Comparateur</a><a href="quiz.html">Quiz</a><a href="mentions-legales.html">Mentions légales</a></nav>
+    <p class="base">© 2026 Master Lab · SAÉ 3.01 / 3.03, BUT MMI Laval · Données MESRI-SIES (Mon Master, insertion des diplômés), Licence Ouverte<span id="data-date"></span> · Le taux d’accès est un calcul Master Lab, pas un taux officiel.</p>
+  </div>
+</footer>
 <script src="js/app.js"></script>
 </body>
 </html>
