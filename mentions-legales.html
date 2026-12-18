@@ -23,11 +23,12 @@
     <a href="comparateur.html">Comparateur</a>
     <a href="quiz.html">Quiz</a>
   </nav>
+  <a class="btn p quiz-cta" href="quiz.html">Faire le quiz</a>
 </header>
 <main class="wrap narrow col gap-20 pt-32" id="main" tabindex="-1">
   <h1>Mentions légales</h1>
 
-  <section class="card col">
+  <section class="card col" id="editeur">
     <h2 class="m-0">Éditeur du site</h2>
     <p>Master Lab est un projet pédagogique non commercial, réalisé par Loïs Hesnault, Anton Kergourlay, Ezechiel Fouiden Oster, William Beslon et Nathan Vacher, étudiants en BUT Métiers du Multimédia et de l’Internet (MMI) à l’IUT de Laval (Le Mans Université), dans le cadre de la SAÉ 3.01 / 3.03.</p>
     <p><b>Responsable de publication :</b> l’équipe Master Lab.</p>
@@ -39,7 +40,7 @@
     <p>À ce jour, le site n’est pas publié : il est présenté dans un cadre pédagogique. S’il est mis en ligne, il pourra être hébergé sur les serveurs de Le Mans Université, et cette page sera alors complétée avec les coordonnées de l’hébergeur.</p>
   </section>
 
-  <section class="card col">
+  <section class="card col" id="donnees">
     <h2 class="m-0">Données utilisées</h2>
     <ul class="m-0 pl-18">
       <li><b>Candidatures et places :</b> Mon Master 2023 et 2024-2025, MESRI-SIES, publiées sur data.gouv.fr sous Licence Ouverte.</li>
@@ -50,7 +51,7 @@
     <p>Le « taux d’accès » est un calcul Master Lab (propositions divisées par candidats, phase principale). Ce n’est ni un taux officiel, ni une probabilité d’être admis. Les informations sont indicatives : pour candidater, se référer au site officiel <a href="https://www.monmaster.gouv.fr/" target="_blank" rel="noopener">Mon Master</a> et à l’établissement.</p>
   </section>
 
-  <section class="card col">
+  <section class="card col" id="vie-privee">
     <h2 class="m-0">Données personnelles et cookies</h2>
     <p>Le site n’a pas de compte utilisateur, ne dépose aucun cookie et n’utilise ni statistiques ni traceur publicitaire.</p>
     <p>Ton navigateur garde uniquement, sur ton appareil, la sélection de formations du comparateur. Cette information n’est envoyée à personne et tu peux l’effacer en vidant les données du site dans ton navigateur.</p>
@@ -60,13 +61,22 @@
   <section class="card col">
     <h2 class="m-0">Propriété intellectuelle</h2>
     <p>Le code, les textes et la charte graphique de Master Lab sont le travail de l’équipe, dans un cadre pédagogique. Les données reprises restent soumises à la Licence Ouverte de leurs producteurs, avec mention de la source ci-dessus.</p>
+    <p>Photo de l’accueil, sous <a href="https://unsplash.com/fr/licence">licence Unsplash</a> (utilisation libre et gratuite) :</p>
+    <ul class="m-0 pl-18">
+      <li>Grande photo (répétition de théâtre) : photo de Howard Wang, <a href="https://unsplash.com/photos/YFJecGLgo24">Unsplash</a></li>
+    </ul>
   </section>
 </main>
 <div class="ft-gap"></div>
 <footer class="ft">
   <div class="in">
-    <div class="brand"><img src="assets/logo.svg" alt="">MasterLab</div>
-    <nav aria-label="Pied de page"><a href="carte.html">Carte interactive</a><a href="formations.html">Formations</a><a href="comparateur.html">Comparateur</a><a href="quiz.html">Quiz</a><a href="mentions-legales.html">Mentions légales</a></nav>
+    <div class="ft-about">
+      <a class="brand" href="index.html"><img src="assets/logo.svg" alt="">MasterLab</a>
+      <p>Les Masters publics en lettres, sciences du langage et arts, à partir des données ouvertes de l’enseignement supérieur. Projet étudiant de BUT MMI à l’IUT de Laval, Le Mans Université.</p>
+    </div>
+    <nav class="ft-col" aria-labelledby="ft-site"><h2 id="ft-site">Explorer</h2><a href="carte.html">Carte interactive</a><a href="formations.html">Formations</a><a href="comparateur.html">Comparateur</a><a href="quiz.html">Quiz</a></nav>
+    <nav class="ft-col" aria-labelledby="ft-off"><h2 id="ft-off">Sites officiels</h2><a href="https://www.monmaster.gouv.fr/">monmaster.gouv.fr</a><a href="https://www.onisep.fr/">onisep.fr</a><a href="https://www.data.gouv.fr/">data.gouv.fr</a><a href="https://www.enseignementsup-recherche.gouv.fr/">enseignementsup-recherche.gouv.fr</a></nav>
+    <nav class="ft-col" aria-labelledby="ft-info"><h2 id="ft-info">Informations</h2><a href="mentions-legales.html">Mentions légales</a><a href="mentions-legales.html#donnees">Sources des données</a><a href="mentions-legales.html#vie-privee">Données personnelles</a><a href="mentions-legales.html#editeur">Contact</a></nav>
     <p class="base">© 2026 Master Lab · SAÉ 3.01 / 3.03, BUT MMI Laval · Données MESRI-SIES (Mon Master, insertion des diplômés), Licence Ouverte<span id="data-date"></span> · Le taux d’accès est un calcul Master Lab, pas un taux officiel.</p>
   </div>
 </footer>

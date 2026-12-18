@@ -40,14 +40,14 @@ const dotIcon = (label, kind, dx = 0, dy = 0) => {
  * Chaque formation est un point, placé sur son site (campus, UFR) ou au centre de sa commune. De loin, les points
  * proches sont regroupés en une bulle qui additionne les formations ; en zoomant, elles se séparent.
  * Les formations d'un même site sont écartées en éventail (écart visuel, pas une position réelle).
- * Zoom : ⌘/Ctrl + molette, pincement du trackpad, double-clic ou boutons ; la molette seule fait défiler la page.
+ * Zoom : Ctrl + molette (⌘ aussi accepté), pincement du trackpad, double-clic ou boutons ; la molette seule fait défiler la page.
  * Sur écran tactile, un doigt fait défiler la page et deux doigts déplacent / zooment la carte.
  */
 function createMap(el, onClick, onView) {
   if (!window.L || !L.markerClusterGroup) {
     el.innerHTML =
       '<p class="map-error">La carte n’a pas pu se charger. Vérifie ta connexion, puis recharge la page. La liste des formations reste disponible.</p>';
-    return { update() {}, zoomBy() {}, home() {}, world() {}, isWorld: () => false };
+    return { update() {}, zoomBy() {}, home() {}, fitTo() {}, world() {}, isWorld: () => false };
   }
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; // moins de mouvement : Leaflet n'anime plus zoom, fondus ni envol
   const map = L.map(el, {
@@ -73,7 +73,7 @@ function createMap(el, onClick, onView) {
   // Vue d'ensemble : zoom fractionnaire pour remplir la carte. Ensuite les zooms se font par niveaux entiers (leaflet.markercluster regroupe par niveau entier).
   const fb = L.latLngBounds(FRANCE);
   map.options.zoomSnap = 0;
-  const homeZoom = map.getBoundsZoom(fb, false, L.point(16, 16));
+  const homeZoom = map.getBoundsZoom(fb, false, L.point(40, 72)); // marge : les bulles de Lille et de Marseille restent entières
   map.setView(fb.getCenter(), homeZoom, { animate: false });
   map.options.zoomSnap = 1;
 
@@ -115,7 +115,17 @@ function createMap(el, onClick, onView) {
   notice.setAttribute('role', 'status');
   el.appendChild(notice);
   let hintTimer;
+  const legend = $('.legend', el.closest('.map') ?? el); // la légende est dans le cadre .map, à côté du conteneur Leaflet
   const hint = (txt, ms = 1600) => {
+    // Carte avec légende visible : l'aide se cale à droite de la légende, même ligne et même hauteur
+    const besideLegend = Boolean(legend?.offsetWidth);
+    notice.classList.toggle('by-legend', besideLegend);
+    if (besideLegend) {
+      const box = legend.offsetParent;
+      notice.style.setProperty('--legend-end', `${legend.offsetLeft + legend.offsetWidth + 8}px`);
+      notice.style.setProperty('--legend-bottom', `${box.clientHeight - legend.offsetTop - legend.offsetHeight}px`);
+      notice.style.setProperty('--legend-height', `${legend.offsetHeight}px`);
+    }
     notice.textContent = txt;
     notice.classList.add('on');
     clearTimeout(hintTimer);
@@ -131,7 +141,7 @@ function createMap(el, onClick, onView) {
     disableClusteringAtZoom: 14,
     showCoverageOnHover: false,
     spiderfyOnMaxZoom: false,
-    zoomToBoundsOnClick: true,
+    zoomToBoundsOnClick: false, // zoom fait par goTo (clusterclick) : sous-bulles centrées, avec une marge
     animate: !calm,
     animateAddingMarkers: false,
     removeOutsideVisibleBounds: false,
@@ -141,7 +151,10 @@ function createMap(el, onClick, onView) {
         'cluster',
       ),
   }).addTo(map);
-  group.on('clusterclick', (e) => onClick({ ids: e.layer.getAllChildMarkers().map((m) => m.options.ifc) })); // Leaflet zoome en plus sur la bulle
+  group.on('clusterclick', (e) => {
+    goTo(e.layer.getBounds(), { minZoom: map.getZoom() + 1 }); // toujours au moins un niveau plus près
+    onClick({ ids: e.layer.getAllChildMarkers().map((m) => m.options.ifc) });
+  });
   group.on('clustermouseover', (e) => {
     const ms = e.layer.getAllChildMarkers(),
       n = ms.reduce((a, m) => a + m.options.n, 0),
@@ -160,6 +173,9 @@ function createMap(el, onClick, onView) {
     dots = new Map();
   const solo = L.layerGroup().addTo(map); // formations de la liste du panneau (60 au plus) : toujours visibles et numérotées, hors des bulles
   const SOLO_MAX = 60;
+  // De loin, les formations numérotées retournent dans les bulles : une ville sans lieu précis place toutes ses
+  // formations au même point, et leur éventail (en pixels) couvrirait l'Europe au lieu de quelques rues.
+  const SOLO_ZOOM = 9;
   const lab = (m) => st.numbers?.get(m.options.ifc) ?? ''; // le numéro est celui de la liste du panneau
   function rebuild(villes) {
     group.clearLayers();
@@ -190,7 +206,10 @@ function createMap(el, onClick, onView) {
           `<b>${esc(nom(m))}</b><br>${esc(m.etab)} · ${esc(m.ville || v.ville)}<br><span class="muted">${window.SITES?.[m.ifc] ? 'Lieu de formation' : 'Position : centre de la commune'}${size.get(k) > 1 ? ' · points écartés pour rester lisibles' : ''}</span>`,
           { direction: 'top', offset: [0, -DOT / 2], className: 'ml-tip' },
         );
-        mk.on('click', () => onClick({ id: m.ifc }));
+        mk.on('click', () => {
+          map.panInside(mk.getLatLng(), { padding: [80, 80], animate: !calm }); // ramène le point dans la carte s'il touche le bord (une autre ville : update cadre ensuite sur la ville)
+          onClick({ id: m.ifc });
+        });
         mk.on('add', () => nameDot(mk)); // le point est recréé quand une bulle s'ouvre
         mk._l = '';
         mk._k = 'city';
@@ -205,7 +224,7 @@ function createMap(el, onClick, onView) {
   const nameDot = (mk) => mk.getElement()?.setAttribute('aria-label', mk.options.label);
   /** Numéros (liste du panneau) et point sélectionné (marine) : on ne remplace que les icônes qui changent. */
   function relabel() {
-    const pin = st.numbers && st.numbers.size <= SOLO_MAX;
+    const pin = st.numbers && st.numbers.size <= SOLO_MAX && map.getZoom() >= SOLO_ZOOM;
     dots.forEach((m, id) => {
       const want = !!pin && st.numbers.has(id);
       if (m._solo !== want) {
@@ -243,6 +262,23 @@ function createMap(el, onClick, onView) {
     }, 150);
   }
   map.on('moveend', reportView);
+  map.on('zoomend', () => relabel());
+  /** Envol animé (flyTo…) : les points et bulles sont masqués pendant le vol, sinon les centaines de points
+      non regroupés de la vue rapprochée défilent jusqu'à ce que les bulles se reforment à l'arrivée. */
+  let flyTimer;
+  const flying = (go) => {
+    el.classList.add('flying');
+    const done = () => {
+      clearTimeout(flyTimer);
+      el.classList.remove('flying');
+    };
+    // à l'arrivée, on attend que les bulles aient fini de se reformer (animation de leaflet.markercluster)
+    const settle = () =>
+      group._inZoomAnimation || map._animatingZoom ? setTimeout(settle, 50) : setTimeout(done, 120);
+    map.once('moveend', settle);
+    flyTimer = setTimeout(done, 2000); // garde-fou si moveend ne vient pas
+    go();
+  };
   const isWorld = () => map.getZoom() < homeZoom - 0.5;
   map.on('zoomend', () => veil?.setStyle({ fillOpacity: isWorld() ? 0 : 0.82 })); // le voile gris ne couvre que l'Europe : on l'enlève en vue du monde
   const world = () => {
@@ -250,12 +286,31 @@ function createMap(el, onClick, onView) {
     MASTERS.filter(isFar).forEach((m) => b.extend(posOf(m)));
     calm
       ? map.fitBounds(b, { padding: [30, 30], animate: false })
-      : map.flyToBounds(b, { padding: [30, 30], duration: 1.1 });
+      : flying(() => map.flyToBounds(b, { padding: [30, 30], duration: 1.1 }));
   };
   const home = () =>
     calm
       ? map.setView(fb.getCenter(), homeZoom, { animate: false })
-      : map.flyTo(fb.getCenter(), homeZoom, { duration: 0.9 });
+      : flying(() => map.flyTo(fb.getCenter(), homeZoom, { duration: 0.9 }));
+  /** Centre la carte sur une zone (bulle cliquée, ville) avec une marge. Proche : zoom animé de Leaflet, que
+      leaflet.markercluster suit en ouvrant les bulles ; loin (4 niveaux ou plus) : envol, points masqués pendant le vol. */
+  const goTo = (b, { maxZoom = 16, minZoom = 0, pad = 70 } = {}) => {
+    const zoom = Math.max(minZoom, Math.min(maxZoom, map.getBoundsZoom(b, false, L.point(pad * 2, pad * 2))));
+    const center = b.getCenter();
+    if (calm) map.setView(center, zoom, { animate: false });
+    else if (Math.abs(zoom - map.getZoom()) >= 4) flying(() => map.flyTo(center, zoom, { duration: 0.9 }));
+    else map.setView(center, zoom, { animate: true });
+  };
+  /** Cadre la carte sur les formations trouvées (plafonné pour ne pas zoomer sur un seul bâtiment). */
+  const fitTo = (masters) => {
+    const points = masters.map(posOf).filter(Boolean);
+    if (!points.length) return;
+    const opts = { padding: [60, 60], maxZoom: 11 };
+    const bounds = L.latLngBounds(points);
+    calm
+      ? map.fitBounds(bounds, { ...opts, animate: false })
+      : flying(() => map.flyToBounds(bounds, { ...opts, duration: 0.9 }));
+  };
 
   let target = null,
     anchor,
@@ -274,20 +329,19 @@ function createMap(el, onClick, onView) {
     if (step) map.setZoomAround(anchor, map.getZoom() + step);
   }
   const zoomBy = (f) => (f > 1 ? map.zoomIn() : map.zoomOut());
-  // ⌘/Ctrl + molette (le pincement du trackpad arrive comme Ctrl + molette) : zoom ; sinon la page défile.
+  // Ctrl (ou ⌘) + molette (le pincement du trackpad arrive comme Ctrl + molette) : zoom ; sinon la page défile.
   el.addEventListener(
     'wheel',
     (e) => {
       if (!(e.ctrlKey || e.metaKey)) {
-        hint('⌘ / Ctrl + molette, ou pincement, pour zoomer');
+        hint('Ctrl + molette, ou pincement, pour zoomer');
         return;
       }
       e.preventDefault();
       // On cumule le geste puis on zoome une fois, en animé : zoomer à chaque cran sans animation désynchronise les regroupements.
-      target = Math.min(
-        map.getMaxZoom(),
-        Math.max(map.getMinZoom(), (target ?? map.getZoom()) - e.deltaY * (e.ctrlKey ? 0.03 : 0.008)),
-      );
+      // Un cran de souris (deltaY ≈ 100) donnait 3 niveaux d'un coup : au plus 1 niveau par évènement
+      const d = Math.max(-1, Math.min(1, -e.deltaY * (e.ctrlKey ? 0.03 : 0.008)));
+      target = Math.min(map.getMaxZoom(), Math.max(map.getMinZoom(), (target ?? map.getZoom()) + d));
       anchor = map.mouseEventToContainerPoint(e);
       if (!wheelTimer) wheelTimer = setTimeout(flush, 120); // au plus un zoom toutes les 120 ms pendant un geste continu
     },
@@ -307,6 +361,7 @@ function createMap(el, onClick, onView) {
     map,
     zoomBy,
     home,
+    fitTo,
     world,
     isWorld,
     update(next) {
@@ -322,11 +377,7 @@ function createMap(el, onClick, onView) {
       if (st.city && st.city !== prevCity) {
         // vue sur les formations de la ville
         const v = st.villes.find((x) => x.ville === st.city);
-        const opts = { maxZoom: 16, padding: [60, 60] };
-        if (v) {
-          const b = L.latLngBounds(v.ms.map(posOf));
-          calm ? map.fitBounds(b, { ...opts, animate: false }) : map.flyToBounds(b, { ...opts, duration: 0.9 });
-        }
+        if (v) goTo(L.latLngBounds(v.ms.map(posOf))); // ses formations au centre de la carte
       } else if (!st.city && prevCity) home();
     },
   };

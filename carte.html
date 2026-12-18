@@ -25,11 +25,12 @@
     <a href="comparateur.html">Comparateur</a>
     <a href="quiz.html">Quiz</a>
   </nav>
+  <a class="btn p quiz-cta" href="quiz.html">Faire le quiz</a>
 </header>
 <main class="wrap col gap-20 pt-32" id="main" tabindex="-1">
   <div><h1>Carte interactive</h1><p class="muted fs-15 mt-8" id="sub"></p></div>
   <form class="toolbar" id="search" role="search" aria-label="Filtrer les formations">
-    <div><label for="q">Mots-clés</label><input type="search" id="q" name="q" placeholder="ex. jeu vidéo, design" autocomplete="off"></div>
+    <div><label for="q">Mots-clés</label><input type="text" id="q" name="q" placeholder="ex. théâtre, cinéma, linguistique" autocomplete="off"></div>
     <div><label for="zone">Zone géographique</label><input type="text" id="zone" name="zone" placeholder="ex. Bretagne, Lyon" autocomplete="off"></div>
     <div><label for="groupe">Groupe de mentions</label><select id="groupe" name="groupe"></select></div>
     <div class="tb-more"><label for="mention">Mention</label><select id="mention" name="mention"><option value="">Toutes</option></select></div>
@@ -43,8 +44,8 @@
   <div class="split">
     <div class="map grow" id="map">
       <div class="emap" id="emap" role="region" aria-label="Carte des Masters en lettres, langage et arts"></div>
-      <div class="tools"><button class="btn p" data-reset hidden>← Vue France</button><button class="btn" data-world hidden>Outre-mer et étranger</button><div class="zoom"><button class="btn" data-zoom="1.6" aria-label="Zoomer">+</button><button class="btn" data-zoom="0.625" aria-label="Dézoomer">−</button></div></div>
-      <div class="legend">Chaque point est une formation, sur son lieu de formation quand il est connu (sinon au centre de la commune). L’outre-mer et l’étranger s’affichent avec le bouton du même nom. De loin, les points proches sont regroupés : clique pour zoomer · ⌘ / Ctrl + molette ou pincement pour zoomer, la molette seule fait défiler la page</div>
+      <div class="tools"><button class="btn p" data-reset hidden>Vue France</button><button class="btn" data-world hidden>Outre-mer et étranger</button><div class="zoom"><button class="btn" data-zoom="1.6" aria-label="Zoomer">+</button><button class="btn" data-zoom="0.625" aria-label="Dézoomer">−</button></div></div>
+      <div class="legend">1 point = 1 formation <span class="help"><button type="button" class="help-btn" data-help="Chaque point est une formation, sur son lieu de formation quand il est connu (sinon au centre de la commune). De loin, les points proches sont regroupés dans une bulle : clique dessus pour zoomer. Ctrl + molette ou pincement du trackpad pour zoomer, la molette seule fait défiler la page. L’outre-mer et l’étranger s’affichent avec le bouton du même nom." aria-label="Comment lire la carte" aria-expanded="false">?</button></span></div>
     </div>
     <aside class="card col panel" id="panel" aria-live="polite"></aside>
   </div>
@@ -52,8 +53,13 @@
 <div class="ft-gap"></div>
 <footer class="ft">
   <div class="in">
-    <div class="brand"><img src="assets/logo.svg" alt="">MasterLab</div>
-    <nav aria-label="Pied de page"><a href="carte.html">Carte interactive</a><a href="formations.html">Formations</a><a href="comparateur.html">Comparateur</a><a href="quiz.html">Quiz</a><a href="mentions-legales.html">Mentions légales</a></nav>
+    <div class="ft-about">
+      <a class="brand" href="index.html"><img src="assets/logo.svg" alt="">MasterLab</a>
+      <p>Les Masters publics en lettres, sciences du langage et arts, à partir des données ouvertes de l’enseignement supérieur. Projet étudiant de BUT MMI à l’IUT de Laval, Le Mans Université.</p>
+    </div>
+    <nav class="ft-col" aria-labelledby="ft-site"><h2 id="ft-site">Explorer</h2><a href="carte.html">Carte interactive</a><a href="formations.html">Formations</a><a href="comparateur.html">Comparateur</a><a href="quiz.html">Quiz</a></nav>
+    <nav class="ft-col" aria-labelledby="ft-off"><h2 id="ft-off">Sites officiels</h2><a href="https://www.monmaster.gouv.fr/">monmaster.gouv.fr</a><a href="https://www.onisep.fr/">onisep.fr</a><a href="https://www.data.gouv.fr/">data.gouv.fr</a><a href="https://www.enseignementsup-recherche.gouv.fr/">enseignementsup-recherche.gouv.fr</a></nav>
+    <nav class="ft-col" aria-labelledby="ft-info"><h2 id="ft-info">Informations</h2><a href="mentions-legales.html">Mentions légales</a><a href="mentions-legales.html#donnees">Sources des données</a><a href="mentions-legales.html#vie-privee">Données personnelles</a><a href="mentions-legales.html#editeur">Contact</a></nav>
     <p class="base">© 2026 Master Lab · SAÉ 3.01 / 3.03, BUT MMI Laval · Données MESRI-SIES (Mon Master, insertion des diplômés), Licence Ouverte<span id="data-date"></span> · Le taux d’accès est un calcul Master Lab, pas un taux officiel.</p>
   </div>
 </footer>

@@ -123,27 +123,32 @@ const hay = (m) =>
     ),
   ),
   hayCache.get(m));
-/** Tous les mots de la requête doivent se retrouver dans le texte (sous-chaîne, ou mot à une faute près). */
+// Mots vides ignorés dans une requête : « le » de « Le Mans » se retrouverait dans presque tous les libellés
+const STOP = new Set(['l', 'd', 'a', 'au', 'aux', 'le', 'la', 'les', 'de', 'du', 'des', 'et', 'en', 'un', 'une']);
+/** Tous les mots de la requête doivent se retrouver dans le texte, chacun au début d'un mot (« audiov » trouve
+    « audiovisuel », « mans » ne trouve pas « romans ») : même mot au pluriel près, début de mot, ou une faute près. */
 function matches(text, query) {
-  const words = canon(query).split(' ').filter(Boolean);
+  const all = canon(query).split(' ').filter(Boolean);
+  const words = all.some((w) => !STOP.has(w)) ? all.filter((w) => !STOP.has(w)) : all;
   if (!words.length) return true;
-  const tokens = text.split(' ').map(stem);
+  const tokens = text.split(' ');
   return words.every((w) => {
     const s = stem(w);
-    return text.includes(s) || (s.length >= 5 && tokens.some((t) => within1(t, s)));
+    return tokens.some((t) => t.startsWith(w) || stem(t) === s || (s.length >= 5 && within1(stem(t), s)));
   });
 }
-/** Zone : ville, département, région ou académie. Aucun filtre par défaut : toute la discipline, session 2025. */
+/** Zone : ville, département, région, ou nom de l'établissement (« Grenoble » trouve l'Université Grenoble Alpes à
+    Saint-Martin-d'Hères). L'académie n'est pas comparée : « Grenoble » ne doit pas renvoyer Chambéry. Session 2025. */
 function filterMasters({ q = '', zone = '', groupe = '', mention = '', alt = false, tauxMin = 0 } = {}) {
   return MASTERS.filter((m) => {
     if (!m.sessions[LAST]) return false; // formation absente de la session 2025
     return (
       matches(hay(m), q) &&
-      matches(canon(`${m.ville} ${m.region} ${m.academie} ${window.DEPTS?.[m.dept] ?? ''}`), zone) &&
+      matches(canon(`${m.ville} ${m.region} ${window.DEPTS?.[m.dept] ?? ''} ${m.etab}`), zone) &&
       (!groupe || m.groupe === groupe) &&
       (!mention || m.mention === mention) &&
       (!alt || m.alternance) &&
-      (tauxMin <= 0 || (taux(m) != null && taux(m) >= tauxMin))
+      (tauxMin <= 0 || (taux(m) != null && Math.round(taux(m)) >= tauxMin)) // comparé au taux affiché (arrondi) : 9,8 % s'affiche « 10 % »
     );
   });
 }
@@ -189,6 +194,10 @@ const dataDate = $('#data-date');
 if (dataDate && DATA.meta.genere) dataDate.textContent = `, du ${DATA.meta.genere}`;
 const hd = $('.hd'),
   burger = $('.burger', hd);
+// Hauteur réelle de l'en-tête, pour la photo de l'accueil qui remplit le reste de l'écran
+const setHeaderHeight = () => document.documentElement.style.setProperty('--hd-h', `${hd.offsetHeight}px`);
+setHeaderHeight();
+addEventListener('resize', setHeaderHeight);
 const setMenu = (open) => {
   hd.classList.toggle('open', open);
   burger.setAttribute('aria-expanded', open);
@@ -258,12 +267,20 @@ if (matchMedia('(hover: hover)').matches) {
 }
 
 /* Messages courts */
-/** actions : [{ label, href }] (lien) ou [{ label, run }] (bouton) ; le message reste plus longtemps pour laisser le temps de cliquer. */
+/** actions : [{ label, href }] (lien) ou [{ label, run }] (bouton). La première action est l'action principale ;
+    le message reste plus longtemps pour laisser le temps de cliquer. */
 function toast(msg, actions = []) {
   $('.toast')?.remove();
+  const actionHtml = (a, i) => {
+    const primary = a.primary ?? (i === 0 && !actions.some((x) => 'primary' in x));
+    const cls = primary ? 'toast-act p' : 'toast-act';
+    return a.href
+      ? `<a class="${cls}" href="${esc(a.href)}">${esc(a.label)}</a>`
+      : `<button type="button" class="${cls}" data-act="${i}">${esc(a.label)}</button>`;
+  };
   document.body.insertAdjacentHTML(
     'beforeend',
-    `<div class="toast" role="status"><span>${esc(msg)}</span>${actions.map((a, i) => (a.href ? `<a href="${esc(a.href)}">${esc(a.label)}</a>` : `<button type="button" data-act="${i}">${esc(a.label)}</button>`)).join('')}</div>`,
+    `<div class="toast" role="status"><span class="toast-msg">${esc(msg)}</span>${actions.length ? `<span class="toast-actions">${actions.map(actionHtml).join('')}</span>` : ''}</div>`,
   );
   const t = $('.toast'); // on garde l'élément : un second toast ne doit pas être retiré par le minuteur du premier
   const close = () => {
@@ -277,7 +294,7 @@ function toast(msg, actions = []) {
       close();
     }
   });
-  setTimeout(close, actions.length ? 6000 : 2600);
+  setTimeout(close, actions.length ? 7000 : 2600);
 }
 
 /** Chiffre qui monte de 0 à sa valeur (sauf si l'utilisateur préfère moins de mouvement). */
@@ -307,7 +324,7 @@ function syncButtons() {
 }
 /** Après un ajout : aller au comparateur, ou annuler (retour à la liste d'avant). */
 const cmpActions = (prev) => [
-  { label: 'Voir le comparateur', href: 'comparateur.html' },
+  { label: 'Voir le comparateur →', href: 'comparateur.html' },
   {
     label: 'Annuler',
     run: () => {
@@ -436,10 +453,13 @@ function byCity(list) {
 
 syncButtons();
 
-/* ---------- Suggestions pour le champ « Zone géographique » : villes, départements, régions ; tolère les fautes d'orthographe ---------- */
+/* ---------- Autocomplétion des champs « Mots-clés » et « Zone géographique » ; tolère les fautes d'orthographe ---------- */
 (() => {
-  const inputs = $$('input#zone');
-  if (!inputs.length) return;
+  const fields = [
+    ['zone', $$('input#zone')],
+    ['q', $$('input#q')],
+  ].filter(([, inputs]) => inputs.length);
+  if (!fields.length) return;
   const lev = (a, b) => {
     // distance d'édition
     const d = Array.from({ length: b.length + 1 }, (_, j) => j);
@@ -454,17 +474,31 @@ syncButtons();
     }
     return d[b.length];
   };
-  const count = new Map(),
-    add = (kind, label) => {
-      const k = kind + label;
-      (count.get(k) ?? count.set(k, { kind, label, n: 0, c: canon(label) }).get(k)).n++;
+  // Propositions de chaque champ, comptées en formations de la session 2025
+  const entriesFor = (field) => {
+    const count = new Map();
+    const add = (kind, label) => {
+      if (!label) return;
+      const key = kind + label;
+      (count.get(key) ?? count.set(key, { kind, label, n: 0, c: canon(label) }).get(key)).n++;
     };
-  MASTERS.filter((m) => m.sessions[LAST]).forEach((m) => {
-    if (m.ville) add('Ville', m.ville);
-    if (window.DEPTS?.[m.dept]) add('Département', window.DEPTS[m.dept]);
-    if (m.region) add('Région', m.region);
-  });
-  const all = [...count.values()];
+    MASTERS.filter((m) => m.sessions[LAST]).forEach((m) => {
+      if (field === 'zone') {
+        add('Ville', m.ville);
+        add('Département', window.DEPTS?.[m.dept]);
+        add('Région', m.region);
+      } else {
+        add('Mention', mentionLabel(m.mention));
+        add('Groupe', GROUPES[m.groupe]);
+        // Parcours tel qu'affiché sur la fiche (capitales de la source adoucies), sans doublon de la mention
+        const parcours = m.parcours === m.parcours?.toUpperCase() ? titleCase(m.parcours) : m.parcours;
+        if (parcours && norm(parcours) !== norm(mentionLabel(m.mention))) add('Parcours', parcours);
+        add('Établissement', m.etab);
+      }
+    });
+    return [...count.values()];
+  };
+  const entries = Object.fromEntries(fields.map(([field]) => [field, entriesFor(field)]));
   const rank = (o, q) => {
     if (o.c.startsWith(q)) return 0;
     const ws = o.c.split(' ');
@@ -476,10 +510,10 @@ syncButtons();
     const d = Math.min(near(o.c), ...ws.map(near));
     return d <= tol ? 3 + d : null;
   };
-  const suggest = (q) => {
+  const suggest = (field, q) => {
     q = canon(q);
     if (q.length < 2) return [];
-    return all
+    return entries[field]
       .map((o) => [o, rank(o, q)])
       .filter(([, r]) => r != null)
       .sort((a, b) => a[1] - b[1] || b[0].n - a[0].n || a[0].label.localeCompare(b[0].label, 'fr'))
@@ -487,75 +521,77 @@ syncButtons();
       .map(([o]) => o);
   };
 
-  inputs.forEach((inp, idx) => {
-    const box = document.createElement('ul'),
-      id = `zone-sugg-${idx}`;
-    box.className = 'sugg';
-    box.id = id;
-    box.setAttribute('role', 'listbox');
-    box.hidden = true;
-    inp.parentElement.appendChild(box);
-    inp.setAttribute('role', 'combobox');
-    inp.setAttribute('aria-autocomplete', 'list');
-    inp.setAttribute('aria-controls', id);
-    inp.setAttribute('aria-expanded', 'false');
-    inp.autocomplete = 'off';
-    let items = [],
-      cur = -1;
-    const close = () => {
+  fields.forEach(([field, inputs]) =>
+    inputs.forEach((inp, idx) => {
+      const box = document.createElement('ul'),
+        id = `${field}-sugg-${idx}`;
+      box.className = 'sugg';
+      box.id = id;
+      box.setAttribute('role', 'listbox');
       box.hidden = true;
-      cur = -1;
+      inp.parentElement.appendChild(box);
+      inp.setAttribute('role', 'combobox');
+      inp.setAttribute('aria-autocomplete', 'list');
+      inp.setAttribute('aria-controls', id);
       inp.setAttribute('aria-expanded', 'false');
-      inp.removeAttribute('aria-activedescendant');
-    };
-    const mark = () => {
-      [...box.children].forEach((li, i) => li.setAttribute('aria-selected', i === cur));
-      if (cur >= 0) inp.setAttribute('aria-activedescendant', `${id}-${cur}`);
-      else inp.removeAttribute('aria-activedescendant');
-    };
-    const choose = (o) => {
-      inp.value = o.label;
-      close();
-      inp.dispatchEvent(new Event('input', { bubbles: true }));
-    };
-    const open = () => {
-      items = suggest(inp.value);
-      if (!items.length) return close();
-      box.innerHTML = items
-        .map(
-          (o, i) =>
-            `<li role="option" id="${id}-${i}" data-i="${i}"><b>${esc(o.label)}</b><span>${o.kind}${o.kind === 'Ville' ? ` · ${o.n} formation${o.n > 1 ? 's' : ''}` : ''}</span></li>`,
-        )
-        .join('');
-      box.hidden = false;
-      cur = -1;
-      inp.setAttribute('aria-expanded', 'true');
-    };
-    inp.addEventListener('input', (e) => {
-      if (e.isTrusted) open();
-    });
-    inp.addEventListener('focus', open);
-    inp.addEventListener('blur', () => setTimeout(close, 120));
-    inp.addEventListener('keydown', (e) => {
-      if (box.hidden) {
-        if (e.key === 'ArrowDown') open();
-        return;
-      }
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        cur = (cur + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
-        mark();
-      } else if (e.key === 'Enter' && cur >= 0) {
-        e.preventDefault();
-        choose(items[cur]);
-      } else if (e.key === 'Escape') close();
-    });
-    box.addEventListener('mousedown', (e) => {
-      const li = e.target.closest('li');
-      if (li) {
-        e.preventDefault();
-        choose(items[+li.dataset.i]);
-      }
-    });
-  });
+      inp.autocomplete = 'off';
+      let items = [],
+        cur = -1;
+      const close = () => {
+        box.hidden = true;
+        cur = -1;
+        inp.setAttribute('aria-expanded', 'false');
+        inp.removeAttribute('aria-activedescendant');
+      };
+      const mark = () => {
+        [...box.children].forEach((li, i) => li.setAttribute('aria-selected', i === cur));
+        if (cur >= 0) inp.setAttribute('aria-activedescendant', `${id}-${cur}`);
+        else inp.removeAttribute('aria-activedescendant');
+      };
+      const choose = (o) => {
+        inp.value = o.label;
+        close();
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      const open = () => {
+        items = suggest(field, inp.value);
+        if (!items.length) return close();
+        box.innerHTML = items
+          .map(
+            (o, i) =>
+              `<li role="option" id="${id}-${i}" data-i="${i}"><b>${esc(o.label)}</b><span>${o.kind} · ${o.n} formation${o.n > 1 ? 's' : ''}</span></li>`,
+          )
+          .join('');
+        box.hidden = false;
+        cur = -1;
+        inp.setAttribute('aria-expanded', 'true');
+      };
+      inp.addEventListener('input', (e) => {
+        if (e.isTrusted) open();
+      });
+      inp.addEventListener('focus', open);
+      inp.addEventListener('blur', () => setTimeout(close, 120));
+      inp.addEventListener('keydown', (e) => {
+        if (box.hidden) {
+          if (e.key === 'ArrowDown') open();
+          return;
+        }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          cur = (cur + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+          mark();
+        } else if (e.key === 'Enter' && cur >= 0) {
+          e.preventDefault();
+          choose(items[cur]);
+        } else if (e.key === 'Escape') close();
+      });
+      box.addEventListener('mousedown', (e) => {
+        const li = e.target.closest('li');
+        if (li) {
+          e.preventDefault();
+          choose(items[+li.dataset.i]);
+        }
+      });
+    }),
+  );
 })();

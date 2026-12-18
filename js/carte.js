@@ -27,6 +27,7 @@ const map = createMap(
     }
     render();
     if (innerWidth <= 700) $('#panel').scrollIntoView({ behavior: 'smooth' });
+    else $('#map').scrollIntoView({ behavior: 'smooth', block: 'start' }); // comme après une recherche : la carte entière à l'écran
   },
   (ids) => {
     view = ids.map(byId);
@@ -61,10 +62,8 @@ function render() {
   $('[data-reset]').hidden = !c && !grp.length;
   $('#sub').textContent = `${list.length} formation${list.length > 1 ? 's' : ''} · session 2025`;
   const far = list.filter(isFar); // outre-mer et étranger : hors de la vue d'arrivée, accessibles par ce bouton
-  const wb = $('[data-world]');
-  wb.hidden = !far.length;
-  wb.dataset.n = far.length;
-  wb.textContent = map.isWorld() ? '← Vue France' : `Outre-mer et étranger (${far.length})`;
+  $('[data-world]').dataset.n = far.length;
+  syncWorld();
 
   const horsHtml = hors.length
     ? `<p class="muted">${hors.length} formation${hors.length > 1 ? 's' : ''} sans lieu localisé, absente${hors.length > 1 ? 's' : ''} de la carte : <a href="formations.html${qs ? '?' + qs : ''}">voir dans la liste</a>.</p>`
@@ -153,25 +152,43 @@ document.addEventListener('click', (e) => {
 });
 // Les filtres s'appliquent au fil de la saisie (sans attendre le bouton)
 let timer;
-const apply = () => {
+const hasFilter = () =>
+  filters.q || filters.zone || filters.groupe || filters.mention || filters.alt || filters.tauxMin > 0;
+/** Bouton « Outre-mer et étranger » (« Vue France » une fois dézoomé) ; caché s’il ferait doublon avec « Vue France » d’une ville ouverte. */
+function syncWorld() {
+  const w = $('[data-world]'),
+    n = +w.dataset.n || 0;
+  w.hidden = !n || (map.isWorld() && !$('[data-reset]').hidden);
+  w.textContent = map.isWorld() ? 'Vue France' : `Outre-mer et étranger (${n})`;
+}
+/** Après une recherche validée : la page descend jusqu'à la carte, cadrée sur les résultats. */
+function showResults() {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('#map').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  if (city) return; // une ville ouverte garde son cadrage
+  const list = filterMasters(filters);
+  if (hasFilter() && list.length) map.fitTo(list.some((m) => !isFar(m)) ? list.filter((m) => !isFar(m)) : list);
+  else map.home();
+}
+const apply = (validated = false) => {
   ['q', 'zone', 'groupe', 'mention'].forEach((k) => (filters[k] = $('#' + k).value));
   filters.alt = $('#alt').checked;
   filters.tauxMin = +$('#taux-min').value;
   render();
+  if (validated) showResults();
 }; // la ville ouverte reste affichée tant qu'elle correspond aux filtres (render() la referme sinon)
 $('#search').addEventListener('input', (e) => {
   clearTimeout(timer);
-  timer = setTimeout(apply, e.target.type === 'search' || e.target.type === 'text' ? 250 : 0);
+  const typing = e.isTrusted && e.target.type === 'text'; // frappe au clavier : on attend, sans faire défiler
+  timer = setTimeout(() => apply(!typing), typing ? 250 : 0); // suggestion choisie, liste, case : recherche validée
 });
 $('#search').addEventListener('submit', (e) => {
   e.preventDefault();
-  apply();
+  clearTimeout(timer);
+  apply(true);
 });
 $('[data-world]').addEventListener('click', () => (map.isWorld() ? map.home() : map.world()));
-map.map?.on('zoomend', () => {
-  const w = $('[data-world]');
-  if (!w.hidden) w.textContent = map.isWorld() ? '← Vue France' : `Outre-mer et étranger (${w.dataset.n})`;
-});
+map.map?.on('zoomend', syncWorld);
 $$('[data-zoom]').forEach((b) => b.addEventListener('click', () => map.zoomBy(+b.dataset.zoom)));
 $('#tb-toggle').addEventListener('click', (e) => {
   const o = $('#search').classList.toggle('open');
@@ -179,3 +196,4 @@ $('#tb-toggle').addEventListener('click', (e) => {
   e.currentTarget.textContent = o ? 'Moins de filtres' : 'Plus de filtres';
 });
 render();
+if (city || hasFilter()) showResults(); // arrivée depuis l'accueil (recherche, ou point d'une formation) : la carte à l'écran

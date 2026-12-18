@@ -48,7 +48,9 @@ const closeAll = () => {
 /** Barre unique : texte (mots-clés, ville, établissement, région), mention, alternance ; résultats triés A → Z. */
 function renderPicker(list) {
   const full = list.length >= 3;
-  $('#pq').disabled = $('#pm-btn').disabled = $('#pa').disabled = full;
+  // Pas de « disabled » : un champ désactivé ne reçoit aucun clic, on ne pourrait pas expliquer pourquoi il est bloqué
+  ['#pq', '#pm-btn', '#pa'].forEach((sel) => $(sel).setAttribute('aria-disabled', full));
+  $('#pq').readOnly = full;
   $('#pq').placeholder = full
     ? 'Comparateur plein (3 au plus) : retire une formation pour en ajouter'
     : 'Ajouter : mot-clé, ville, région…';
@@ -79,6 +81,41 @@ function renderPicker(list) {
     : '<li class="pick-more">Essaie un autre mot-clé ou retire un filtre.</li>';
 }
 const refresh = () => renderPicker(cmps().map(byId).filter(Boolean));
+const isFull = () => cmps().length >= 3;
+/** Clic sur la recherche alors que le comparateur est plein : on explique et on propose d'en retirer une. */
+function explainFull() {
+  toast(
+    'Comparateur plein : 3 formations au plus. Retire une formation pour en ajouter une autre.',
+    cmps().map((id) => {
+      const m = byId(id);
+      return {
+        label: `Retirer ${mentionLabel(m.mention)}${m.ville ? ` (${m.ville})` : ''}`,
+        primary: false,
+        run: () => {
+          store.set(
+            'cmp',
+            cmps().filter((x) => x !== id),
+          );
+          syncButtons();
+          document.dispatchEvent(new Event('ml:change'));
+          $('#pq').focus();
+        },
+      };
+    }),
+  );
+}
+// Capture : passe avant les écouteurs qui ouvrent la liste
+['#pq', '#pm-btn', '#pa', '#pick-go'].forEach((sel) =>
+  $(sel).addEventListener(
+    'click',
+    (e) => {
+      if (!isFull()) return;
+      e.stopImmediatePropagation();
+      explainFull();
+    },
+    true,
+  ),
+);
 let pickTimer;
 $('#pq').addEventListener('input', () => {
   toggle(panel, true);
@@ -135,9 +172,10 @@ function render() {
       <a class="btn p" href="formations.html">Parcourir les formations</a></div>`;
     return;
   }
-  const best = rows.map(([, , v]) => {
+  // Pour chaque chiffre (plus haut = mieux) : meilleure et plus faible valeur, seulement s'il y a un écart
+  const extremes = rows.map(([, , v]) => {
     const vals = v && list.length > 1 ? list.map(v).filter((x) => x != null) : [];
-    return vals.length > 1 && new Set(vals).size > 1 ? Math.max(...vals) : null;
+    return vals.length > 1 && new Set(vals).size > 1 ? { best: Math.max(...vals), worst: Math.min(...vals) } : null;
   });
   $('#out').innerHTML = `<table class="cmp" style="min-width:${200 + list.length * 200}px">
     <thead><tr><th scope="col">Formation</th>${list
@@ -152,8 +190,15 @@ function render() {
         ([l, show, v], i) =>
           `<tr><th scope="row">${l}</th>${list
             .map((m) => {
-              const top = best[i] !== null && v(m) === best[i];
-              return `<td class="${top ? 'best' : ''}">${show(m)}${top ? '<span class="max">plus haut</span>' : ''}</td>`;
+              const value = v?.(m);
+              const top = extremes[i] && value === extremes[i].best;
+              const low = extremes[i] && value === extremes[i].worst;
+              const badge = top
+                ? '<span class="yn y">Meilleur</span>'
+                : low
+                  ? '<span class="yn n">Plus faible</span>'
+                  : '';
+              return `<td class="${top ? 'best' : low ? 'worst' : ''}"><span class="cmp-cell">${show(m)}${badge}</span></td>`;
             })
             .join('')}</tr>`,
       )

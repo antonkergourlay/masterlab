@@ -161,10 +161,6 @@ function showFiche(m) {
           </div>
           <button class="btn p" data-cmp="${esc(m.ifc)}"></button>
         </div>
-        <div class="card col">
-          <h3>Sur cette page</h3>
-          <nav class="toc" aria-label="Sur cette page">${sections.map(([id, l]) => `<a href="#${id}">${l}</a>`).join('')}</nav>
-        </div>
         <p class="muted p-0-4">Source : MESRI-SIES, Mon Master 2023-2025 et insertion professionnelle des diplômés de master 2010-2020, Licence Ouverte. Lieux géocodés avec geo.api.gouv.fr. Données générées le ${esc(DATA.meta.genere)}.</p>
       </aside>
     </div>
@@ -177,7 +173,7 @@ function showFiche(m) {
   );
 
   // Rubrique en cours surlignée dans les onglets et le sommaire
-  const links = $$('.tabs a, .toc a');
+  const links = $$('.tabs a');
   const spy = new IntersectionObserver(
     (es) =>
       es.forEach((e) => {
