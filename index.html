@@ -3,28 +3,46 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Trouve un Master public en lettres, sciences du langage et arts : carte de France, chiffres d’admission Mon Master et insertion professionnelle.">
 <title>Master Lab · Trouve ton Master en lettres, langage et arts</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="vendor/leaflet/MarkerCluster.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Quicksand:wght@500;600;700&amp;display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-page="accueil">
-<main>
-  <section class="hero"><div class="wrap col" style="gap:22px;padding-block:64px;align-items:center">
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="hd">
+  <button class="burger" aria-label="Menu" aria-expanded="false" aria-controls="nav-principale"></button>
+  <a class="logo" href="index.html" aria-label="Master Lab, accueil"><img src="assets/logo.svg" alt="">MasterLab</a>
+  <nav id="nav-principale" aria-label="Navigation principale">
+    <a href="index.html" class="on" aria-current="page">Accueil</a>
+    <a href="carte.html">Carte interactive</a>
+    <a href="formations.html">Formations</a>
+    <a href="comparateur.html">Comparateur</a>
+    <a href="quiz.html">Quiz</a>
+  </nav>
+  <a class="btn p quiz-cta" href="quiz.html">Faire le quiz</a>
+</header>
+<main id="main" tabindex="-1">
+  <section class="hero hero-photo"><div class="wrap col gap-22 items-center">
     <h1>Trouve ton Master en lettres, langage et arts</h1>
-    <p style="max-width:640px;text-align:center;font-size:17px;color:var(--muted)">Les formations publiques de la discipline « Lettres, sciences du langage, arts », du numérique à la création, sur une carte, avec leurs chiffres d’admission Mon Master et l’insertion professionnelle.</p>
-    <form class="search" action="carte.html" style="width:100%">
-      <div><label for="q">Mots-clés</label><input type="search" id="q" name="q" placeholder="ex. jeu vidéo, design, médias"></div>
-      <div><label for="zone">Zone géographique</label><input type="search" id="zone" name="zone" placeholder="ex. Bretagne, Lyon"></div>
+    <p class="max-w-640 text-center fs-17 hero-lead">Les formations publiques de la discipline «&nbsp;Lettres, sciences du langage, arts&nbsp;», du numérique à la création, sur une carte, avec leurs chiffres d’admission Mon Master et l’insertion professionnelle.</p>
+    <form class="search w-full" action="carte.html">
+      <div><label for="q">Mots-clés</label><input type="text" id="q" name="q" placeholder="ex. théâtre, cinéma, linguistique"></div>
+      <div><label for="zone">Zone géographique</label><input type="text" id="zone" name="zone" placeholder="ex. Bretagne, Lyon"></div>
       <div><label for="groupe">Groupe de mentions</label><select id="groupe" name="groupe"></select></div>
-      <button class="btn p" style="height:44px">Rechercher</button>
+      <button class="btn p h-44">Rechercher</button>
     </form>
-    <div class="row" style="justify-content:center">
-      <a class="btn" href="carte.html">Explorer la carte interactive →</a>
-      <a class="btn" href="quiz.html">Faire le quiz de profil</a>
+    <div class="row justify-center hero-actions">
+      <a class="hero-btn" href="carte.html">Explorer la carte interactive</a>
+      <a class="hero-btn" href="quiz.html">Faire le quiz de profil</a>
     </div>
   </div></section>
+
 
   <section class="band"><div class="wrap">
     <h2>Comment ça marche ?</h2>
@@ -36,48 +54,43 @@
   </div></section>
 
   <section class="wrap col">
-    <div class="row between"><h2 style="margin:0">La carte des Masters</h2><a href="carte.html">Ouvrir la carte interactive →</a></div>
-    <p>Chaque bulle indique le nombre de formations dans la ville. Clique pour explorer.</p>
-    <div class="map" id="preview" style="--mh:480px"><div class="emap" id="emap" role="img" aria-label="Carte de France des Masters en lettres, langage et arts"></div></div>
+    <div class="row between"><h2 class="m-0">La carte des Masters</h2><a class="btn" href="carte.html">Ouvrir la carte interactive →</a></div>
+    <p>Chaque bulle regroupe des formations proches, chaque point est une formation. Clique pour explorer.</p>
+    <div class="map mh-480"><div class="emap" id="emap" role="region" aria-label="Carte de France des Masters en lettres, langage et arts"></div></div>
   </section>
 
-  <section class="wrap col" style="padding-top:0">
-    <h2 style="margin:0">La discipline en chiffres</h2>
+  <section class="wrap col pt-0">
+    <h2 class="m-0">La discipline en chiffres</h2>
     <p class="muted" id="scope"></p>
-    <div class="grid" style="--c:4;--cm:2" id="kpis"></div>
+    <div class="grid cols-4 cols-m-2" id="kpis"></div>
     <div class="card col">
       <h3>Candidatures par ville</h3>
       <p class="muted">Candidatures en phase principale, formations de la ville additionnées (une même personne peut candidater à plusieurs formations).</p>
-      <div class="col" id="villes" style="gap:6px"></div>
+      <div class="col gap-6" id="villes"></div>
     </div>
   </section>
 </main>
+<div class="ft-gap"></div>
+<footer class="ft">
+  <div class="in">
+    <div class="ft-about">
+      <a class="brand" href="index.html"><img src="assets/logo.svg" alt="">MasterLab</a>
+      <p>Les Masters publics en lettres, sciences du langage et arts, à partir des données ouvertes de l’enseignement supérieur. Projet étudiant de BUT MMI à l’IUT de Laval, Le Mans Université.</p>
+    </div>
+    <nav class="ft-col" aria-labelledby="ft-site"><h2 id="ft-site">Explorer</h2><a href="carte.html">Carte interactive</a><a href="formations.html">Formations</a><a href="comparateur.html">Comparateur</a><a href="quiz.html">Quiz</a></nav>
+    <nav class="ft-col" aria-labelledby="ft-off"><h2 id="ft-off">Sites officiels</h2><a href="https://www.monmaster.gouv.fr/">monmaster.gouv.fr</a><a href="https://www.onisep.fr/">onisep.fr</a><a href="https://www.data.gouv.fr/">data.gouv.fr</a><a href="https://www.enseignementsup-recherche.gouv.fr/">enseignementsup-recherche.gouv.fr</a></nav>
+    <nav class="ft-col" aria-labelledby="ft-info"><h2 id="ft-info">Informations</h2><a href="mentions-legales.html">Mentions légales</a><a href="mentions-legales.html#donnees">Sources des données</a><a href="mentions-legales.html#vie-privee">Données personnelles</a><a href="mentions-legales.html#editeur">Contact</a></nav>
+    <p class="base">© 2026 Master Lab · SAÉ 3.01 / 3.03, BUT MMI Laval · Données MESRI-SIES (Mon Master, insertion des diplômés), Licence Ouverte<span id="data-date"></span> · Le taux d’accès est un calcul Master Lab, pas un taux officiel.</p>
+  </div>
+</footer>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/leaflet/leaflet.markercluster.js"></script>
 <script src="js/data.js"></script>
+<script src="js/departements.js"></script>
 <script src="js/app.js"></script>
 <script src="js/france-outline.js"></script>
+<script src="js/sites.js"></script>
 <script src="js/map.js"></script>
-<script>
-  $('#groupe').innerHTML = groupeOptions();
-  const list = filterMasters(), { villes } = byCity(list);
-  const map = createMap($('#emap'), (e) => { if (e.city) location.href = 'carte.html#' + encodeURIComponent(e.city); });
-  map.update({ villes });
-
-  const sum = (k) => list.reduce((a, m) => a + (S(m)[k] ?? 0), 0);
-  const tx = list.map((m) => taux(m)).filter((x) => x != null).sort((a, b) => a - b);
-  $('#scope').textContent = `Session 2025 de Mon Master, ${list.length} formations de la discipline « Lettres, sciences du langage, arts » (${Object.keys(MENTIONS).length} mentions, ${Object.keys(GROUPES).length} groupes).`;
-  const kp = [
-    [list.length, 'Masters référencés', fmt],
-    [sum('places'), 'Places offertes', fmt],
-    [sum('candidatsPP'), 'Candidatures (phase principale)', fmt],
-    [tx[Math.floor(tx.length / 2)], `Taux d’accès médian ${help(DEF.taux)}`, (n) => `${n} %`],
-  ];
-  $('#kpis').innerHTML = kp.map(([, l]) => `<div class="kpi"><b>0</b><span>${l}</span></div>`).join('');
-  $$('#kpis b').forEach((b, i) => countUp(b, kp[i][0], kp[i][2]));
-
-  const rows = villes.map((c) => [c.ville, c.ms.reduce((a, m) => a + (S(m).candidatsPP ?? 0), 0)]).sort((a, b) => b[1] - a[1]).slice(0, 10);
-  $('#villes').innerHTML = rows.map(([v, n]) => `<div class="hbar"><span>${esc(v)}</span><i style="--w:${n / rows[0][1] * 100}%"></i><b>${fmt(n)}</b></div>`).join('');
-</script>
+<script src="js/index.js"></script>
 </body>
 </html>

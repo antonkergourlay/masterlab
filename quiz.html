@@ -3,102 +3,46 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Quiz de profil Master Lab : quelques questions pour trouver les Masters en lettres, langage et arts qui correspondent à tes envies.">
 <title>Quiz de profil · Master Lab</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Quicksand:wght@500;600;700&amp;display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-page="quiz">
-<main class="wrap narrow col" style="gap:22px;padding-top:32px" id="quiz"></main>
+<a class="skip" href="#quiz">Aller au contenu</a>
+<header class="hd">
+  <button class="burger" aria-label="Menu" aria-expanded="false" aria-controls="nav-principale"></button>
+  <a class="logo" href="index.html" aria-label="Master Lab, accueil"><img src="assets/logo.svg" alt="">MasterLab</a>
+  <nav id="nav-principale" aria-label="Navigation principale">
+    <a href="index.html">Accueil</a>
+    <a href="carte.html">Carte interactive</a>
+    <a href="formations.html">Formations</a>
+    <a href="comparateur.html">Comparateur</a>
+    <a href="quiz.html" class="on" aria-current="page">Quiz</a>
+  </nav>
+  <a class="btn p quiz-cta" href="quiz.html" aria-current="page">Faire le quiz</a>
+</header>
+<main class="wrap narrow col gap-22 pt-32" id="quiz" tabindex="-1"></main>
+<div class="ft-gap"></div>
+<footer class="ft">
+  <div class="in">
+    <div class="ft-about">
+      <a class="brand" href="index.html"><img src="assets/logo.svg" alt="">MasterLab</a>
+      <p>Les Masters publics en lettres, sciences du langage et arts, à partir des données ouvertes de l’enseignement supérieur. Projet étudiant de BUT MMI à l’IUT de Laval, Le Mans Université.</p>
+    </div>
+    <nav class="ft-col" aria-labelledby="ft-site"><h2 id="ft-site">Explorer</h2><a href="carte.html">Carte interactive</a><a href="formations.html">Formations</a><a href="comparateur.html">Comparateur</a><a href="quiz.html">Quiz</a></nav>
+    <nav class="ft-col" aria-labelledby="ft-off"><h2 id="ft-off">Sites officiels</h2><a href="https://www.monmaster.gouv.fr/">monmaster.gouv.fr</a><a href="https://www.onisep.fr/">onisep.fr</a><a href="https://www.data.gouv.fr/">data.gouv.fr</a><a href="https://www.enseignementsup-recherche.gouv.fr/">enseignementsup-recherche.gouv.fr</a></nav>
+    <nav class="ft-col" aria-labelledby="ft-info"><h2 id="ft-info">Informations</h2><a href="mentions-legales.html">Mentions légales</a><a href="mentions-legales.html#donnees">Sources des données</a><a href="mentions-legales.html#vie-privee">Données personnelles</a><a href="mentions-legales.html#editeur">Contact</a></nav>
+    <p class="base">© 2026 Master Lab · SAÉ 3.01 / 3.03, BUT MMI Laval · Données MESRI-SIES (Mon Master, insertion des diplômés), Licence Ouverte<span id="data-date"></span> · Le taux d’accès est un calcul Master Lab, pas un taux officiel.</p>
+  </div>
+</footer>
 <script src="js/data.js"></script>
+<script src="js/sites.js"></script>
+<script src="js/regions-map.js"></script>
 <script src="js/app.js"></script>
-<script>
-  // Chaque réponse devient un critère vérifiable sur les données : le résultat dit « X critères sur Y » et lesquels, sans pourcentage inventé.
-  const POOL = filterMasters();
-  const medTaux = POOL.map((m) => taux(m)).filter((x) => x != null).sort((a, b) => a - b)[Math.floor(POOL.length / 2)];
-  const med = (a) => { a = a.filter((x) => x != null).sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
-  const medPlaces = med(POOL.map((m) => S(m).places));
-  const medIns = med(POOL.map((m) => insVal(m, 18, 'insertion')));
-  const groupe = (g) => ({ label: `Groupe « ${GROUPES[g]} »`, test: (m) => m.groupe === g });
-  const admitted = (m, k) => YEARS.some((y) => (m.sessions[y]?.admisOrigines?.[k] ?? 0) > 0);
-  const regions = [...new Set(POOL.map((m) => m.region).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
-
-  // [question, [[libellé, critère | null]]] ; critère = { label, test(m) }
-  const Q = [
-    ['Qu’est-ce qui t’attire le plus ?', [
-      ['Créer avec le numérique, le design, l’image et le son', groupe('numerique')],
-      ['Pratiquer et créer des œuvres (arts plastiques, mode…)', groupe('arts')],
-      ['La scène, la musique, le mouvement', groupe('spectacle')],
-      ['Les textes, les langues, le langage', groupe('lettres')],
-      ['Le patrimoine et les métiers de la culture', groupe('patrimoine')],
-      ['Je ne sais pas encore', null]]],
-    ['Quelle est ta formation actuelle ?', [
-      ['BUT (MMI ou autre)', { label: 'A admis des titulaires de BUT', test: (m) => admitted(m, 'but') }],
-      ['Licence', { label: 'A admis des titulaires de licence', test: (m) => admitted(m, 'lg3') || admitted(m, 'lp3') }],
-      ['Autre', null]]],
-    ['L’alternance, pour toi c’est…', [
-      ['Indispensable', { label: 'Propose l’alternance', test: (m) => m.alternance }],
-      ['Un plus', { label: 'Propose l’alternance', test: (m) => m.alternance }],
-      ['Pas important', null]]],
-    ['Où aimerais-tu étudier ?', [
-      ...regions.map((r) => [r, { label: `Située en ${r}`, test: (m) => m.region === r }]),
-      ['Peu importe', null]]],
-    ['Tu préfères une promotion…', [
-      ['Petite, pour un suivi proche', { label: `Moins de ${medPlaces} places`, test: (m) => S(m).places != null && S(m).places < medPlaces }],
-      ['Grande, pour un réseau plus large', { label: `${medPlaces} places ou plus`, test: (m) => S(m).places != null && S(m).places >= medPlaces }],
-      ['Peu importe', null]]],
-    ['L’insertion professionnelle, pour toi…', [
-      ['Est un critère majeur', { label: `Insertion à 18 mois de la discipline au-dessus de la médiane (${dec(medIns)} %)`, test: (m) => insVal(m, 18, 'insertion') != null && insVal(m, 18, 'insertion') >= medIns }],
-      ['Compte, sans plus', null]]],
-    ['Côté sélectivité, tu…', [
-      ['Vises les Masters les plus demandés', { label: `Taux d’accès sous la médiane (${dec(medTaux)} %)`, test: (m) => taux(m) != null && taux(m) < medTaux }],
-      ['Préfères maximiser tes chances', { label: `Taux d’accès au-dessus de la médiane (${dec(medTaux)} %)`, test: (m) => taux(m) != null && taux(m) >= medTaux }],
-      ['N’as pas de préférence', null]]],
-  ];
-  const answers = [];
-  let step = 0;
-
-  function score() {
-    const crit = answers.map((a, q) => Q[q][1][a]?.[1]).filter(Boolean);
-    return POOL.map((m) => {
-      const ok = crit.filter((c) => c.test(m));
-      return { m, ok: ok.map((c) => c.label), ko: crit.filter((c) => !c.test(m)).map((c) => c.label), n: ok.length, total: crit.length };
-    }).sort((a, b) => b.n - a.n || (taux(b.m) ?? 0) - (taux(a.m) ?? 0));
-  }
-
-  function render() {
-    const el = $('#quiz');
-    if (step < Q.length) {
-      const [q, opts] = Q[step];
-      el.innerHTML = `
-        <div class="col" style="gap:8px"><p class="eyebrow">Question ${step + 1} sur ${Q.length}</p><div class="progress"><i style="--p:${(step + 1) / Q.length * 100}%"></i></div></div>
-        <h1 style="font-size:32px">${q}</h1>
-        <div class="opts">${opts.map(([l], i) => `<button class="opt" data-a="${i}" aria-pressed="${answers[step] === i}">${esc(l)}</button>`).join('')}</div>
-        <div class="row between">
-          <button class="btn" id="prev" ${step ? '' : 'disabled'}>← Précédent</button>
-          <a href="carte.html">Passer le quiz</a>
-          <button class="btn p" id="next" ${answers[step] === undefined ? 'disabled' : ''}>${step === Q.length - 1 ? 'Voir mes résultats' : 'Suivant →'}</button>
-        </div>`;
-      return;
-    }
-    const res = score().slice(0, 3);
-    el.innerHTML = `
-      <div><p class="eyebrow">Résultats du quiz</p><h1 style="font-size:34px">Les 3 Masters qui te ressemblent</h1>
-      <p class="muted" style="margin-top:8px">Classement par nombre de critères remplis parmi ceux que tu as choisis, à égalité par taux d’accès. Ce n’est pas une probabilité d’admission.</p></div>
-      ${res.map(({ m, ok, ko, n, total }) => card(m, `<div class="row" style="gap:10px"><span class="score">${total ? `${n} critère${n > 1 ? 's' : ''} sur ${total}` : 'Aucun critère choisi'}</span></div>
-        <ul style="margin:0;padding-left:18px">${ok.map((w) => `<li>${esc(w)}</li>`).join('')}${ko.map((w) => `<li class="muted">Non : ${esc(w)}</li>`).join('')}</ul>
-        <a href="carte.html#${encodeURIComponent(m.ville + '/' + m.ifc)}">Voir sur la carte →</a>`)).join('')}
-      <div class="row"><button class="btn" id="again">Refaire le quiz</button><a class="btn p" href="formations.html">Voir toutes les formations</a></div>`;
-    syncButtons();
-  }
-
-  $('#quiz').addEventListener('click', (e) => {
-    const a = e.target.closest('[data-a]');
-    if (a) { answers[step] = +a.dataset.a; render(); }
-    if (e.target.closest('#next')) { step++; render(); scrollTo(0, 0); }
-    if (e.target.closest('#prev')) { step--; render(); }
-    if (e.target.closest('#again')) { answers.length = 0; step = 0; render(); }
-  });
-  render();
-</script>
+<script src="js/quiz.js"></script>
 </body>
 </html>
