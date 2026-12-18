@@ -8,8 +8,8 @@ Le site reprend le prototype validé en SAÉ (zoning, wireframes, prototype) : m
 ## 2. Présentation technique
 - **Front-end** : HTML5, CSS3, JavaScript sans framework ni étape de build. Site statique : aucune base de données, aucun serveur applicatif.
 - **Scripts classiques** (pas de modules ES) et **données embarquées** dans `js/data.js` : le site fonctionne aussi bien en double-cliquant sur `index.html` (`file://`) que sur un serveur HTTP.
-- **Carte** : Leaflet 1.9.4 et leaflet.markercluster 1.5.3, fournis dans `vendor/leaflet/` (aucun CDN pour les scripts). Fond de carte : tuiles OpenStreetMap (sans clé, internet requis, attribution affichée). Les pays voisins et la mer sont voilés en gris avec le contour de la France métropolitaine (`js/france-outline.js`, généré par `node scripts/build-outline.mjs` d'après Admin Express IGN, Licence Ouverte). Google Maps n'est pas utilisé : il exige une clé API liée à un compte de facturation. Chaque formation est un point, placé sur son lieu de formation (`js/sites.js`) ou au centre de sa commune ; markercluster regroupe les points proches (`maxClusterRadius` dans `js/map.js`) et additionne leurs formations. Les zooms se font par niveaux entiers : leaflet.markercluster se désynchronise avec des niveaux fractionnaires ou `removeOutsideVisibleBounds`. Les graphiques de la fiche (entonnoir, anneau, colonnes, répartition) sont en HTML/CSS.
-- **Charte** : bleu #0011E0, Cool sky #5DA9E9, blanc, noir. **Polices** : Archivo (titres H1, à la place de Blauer Nue Heavy, non fournie), Inter (H2), Outfit (H3), via Google Fonts ; sans connexion, les polices système prennent le relais. Pour utiliser Blauer Nue : ajouter un `@font-face` dans `css/style.css` et mettre son nom dans `--display`.
+- **Carte** : Leaflet 1.9.4 et leaflet.markercluster 1.5.3, fournis dans `vendor/leaflet/` (aucun CDN pour les scripts). Fond de carte : tuiles OpenStreetMap (sans clé, internet requis, attribution affichée). Les pays voisins et la mer sont voilés en gris avec le contour de la France métropolitaine (`js/france-outline.js`, généré par `node scripts/build-outline.mjs` d'après Admin Express IGN, Licence Ouverte). Google Maps n'est pas utilisé : il exige une clé API liée à un compte de facturation. Chaque formation est un point, placé sur son lieu de formation (`js/sites.js`) ou au centre de sa commune ; markercluster regroupe les points proches (`maxClusterRadius` dans `js/map.js`) et additionne leurs formations. Les zooms se font par niveaux entiers : leaflet.markercluster se désynchronise avec des niveaux fractionnaires ou `removeOutsideVisibleBounds`. Les graphiques de la fiche : l'entonnoir est en HTML/CSS ; le taux d'accès (anneau), les candidats par session et par origine (barres empilées) et l'origine des admis (hémicycle, un point = une personne, ou demi-anneau au choix) sont faits avec **ECharts 5.6.0**, fourni dans `vendor/echarts/` et chargé seulement sur `fiche.html`.
+- **Charte finale** (`Charte graphique/CharteGraphiqueFinale.pdf`) : vermillon #FF5722, aubergine #4A2545, noir, blanc. Le vermillon pur (3,2:1 sur blanc) sert aux aplats, graphiques et grands textes ; texte courant et boutons utilisent `--accent` #D2400F (4,7:1, WCAG AA). **Polices** : Quicksand (titres, mises en avant), DM Sans (texte, filtres, chiffres), via Google Fonts ; sans connexion, les polices système prennent le relais. Logo et favicon : le « M » vermillon (`assets/logo.svg`, `assets/favicon.svg`).
 - **Carte** : vue d'arrivée sur la France métropolitaine ; l'outre-mer et l'étranger sont placés plus loin, accessibles par le bouton « Outre-mer et étranger » ou en dézoomant.
 - **Mémoire locale** : seule la sélection du comparateur est gardée dans le navigateur (`localStorage`, clé `ml_cmp`). Aucune donnée personnelle.
 
@@ -25,11 +25,12 @@ css/style.css         feuille de style, écrite mobile first (règles de base = 
 js/app.js             socle commun : données, indicateurs, menu burger, comparateur, cartes
 js/<page>.js          script propre à chaque page (index, carte, formations, fiche, comparateur, quiz)
 js/map.js             carte Leaflet (bulles regroupées par zoom)
+js/charts.js          graphiques ECharts de la fiche
 js/france-outline.js  contour de la France (généré par scripts/build-outline.mjs)
 js/data.js            données générées (window.MASTERLAB)
 scripts/              build-data.mjs, build-outline.mjs, check-data.mjs
 assets/               favicon, logo
-vendor/               Leaflet et leaflet.markercluster
+vendor/               Leaflet, leaflet.markercluster et ECharts
 ```
 
 ## 3. Données
@@ -74,7 +75,7 @@ Chaque formation est un point de la carte. Sa position fine (campus ou UFR nomm�
 ## 4. Déploiement
 1. Cloner le dépôt : `git clone https://github.com/antonkergourlay/masterlab.git`
 2. Ouvrir `index.html` dans le navigateur, **ou** lancer un serveur : `npm start` (équivaut à `npx http-server -c-1 -p 5500 .`) puis ouvrir `http://localhost:5500`. L'extension *Live Server* de VSCode convient aussi. En ouvrant `index.html` directement (`file://`), la carte n'a pas de fond détaillé (contour de la France et bulles seulement) : OpenStreetMap refuse les requêtes sans en-tête `Referer`. Utiliser un serveur pour avoir le fond.
-3. Production : copier le dépôt (sans `node_modules/` ni `scripts/`) sur un hébergement statique. Aucun `npm install` n'est nécessaire ; il ne sert à rien pour le site (Leaflet est déjà dans `vendor/leaflet/`).
+3. Production : copier le dépôt (sans `node_modules/` ni `scripts/`) sur un hébergement statique. Aucun `npm install` n'est nécessaire ; il ne sert à rien pour le site (Leaflet et ECharts sont déjà dans `vendor/`).
 
 ## 5. Configuration
 - **Périmètre** : la discipline officielle « Lettres, sciences du langage, arts » (colonne Discipline des fichiers Mon Master), soit 22 mentions. Constantes `DISCIPLINE` et `GROUPES` de `scripts/build-data.mjs` : chaque mention est rangée dans un groupe (Numérique, création et audiovisuel ; Arts visuels et création artistique ; Spectacle vivant et musique ; Lettres, langage et langues ; Patrimoine et industries culturelles) et reçoit son libellé affiché. Ces libellés et groupes sont écrits dans `js/data.js` (`meta.mentions`, `meta.groupes`). Aucun filtre par défaut : l'utilisateur filtre par groupe ou par mention. Les mentions « Audiovisuel, médias interactifs numériques, jeux » et « Humanités numériques » ne sont pas dans cette discipline : elles ne sont plus affichées.
@@ -85,7 +86,8 @@ Chaque formation est un point de la carte. Sa position fine (campus ou UFR nomm�
 ## 6. Conception (composants)
 - **`js/app.js`** : données et indicateurs (`DATA`, `sessionOf`, `taux`, `insVal`), recherche (`filterMasters`), mise en forme (`fmt`, `pc`, `eur`, absent → « n.d. »), menu burger, comparateur (3 au plus), composant carte de formation (`card`), regroupement par ville (`byCity`). L'en-tête et le pied de page sont écrits dans chaque fichier HTML (à modifier dans les 7 pages) ; seule la date des données du pied de page est remplie par le JS.
 - **`js/map.js`** : `createMap(el, onClick, onView)` renvoie `{ update({ villes, city, sel, numbers }), zoomBy, home, world, isWorld }`. L'état de la carte est dans l'adresse (`#Ville/<ifc>`) : au retour d'une fiche, le zoom est retrouvé.
-- **Pages** : chaque HTML charge `vendor/leaflet/` (si carte), `js/data.js` (sauf les mentions légales), `js/app.js`, puis son script `js/<page>.js` (aucun script en ligne dans le HTML). `fiche.html` sans identifiant connu affiche « Formation introuvable ».
+- **Pages** : chaque HTML charge `vendor/leaflet/` (si carte), `js/data.js` (sauf les mentions légales), `js/app.js`, puis son script `js/<page>.js` (aucun script en ligne dans le HTML). `fiche.html` charge aussi `vendor/echarts/echarts.min.js` et `js/charts.js` ; sans identifiant connu, elle affiche « Formation introuvable ».
+- **`js/charts.js`** : `drawAccessRate`, `drawCandidatesBySession`, `drawAdmittedOrigins` (rendu SVG, redessin au redimensionnement, animations coupées si `prefers-reduced-motion`). La description lue par les lecteurs d'écran est l'`aria-label` français du conteneur. L'attribut `_echarts_instance_` posé par ECharts est retiré (refusé par le validateur W3C). `originGroups()` regroupe les origines (BUT, Licence, Master, Autres) pour toute la fiche.
 - **Scripts classiques, sans `fetch` ni `type="module"`** : choix voulu. Les navigateurs bloquent `fetch` et les modules ES quand la page est ouverte en `file://` (double-clic sur `index.html`). Les données sont donc chargées par un `<script src="js/data.js">` (fichier généré par `scripts/build-data.mjs`, jamais édité à la main) et partagées par des variables globales. Si le site passe un jour sur un serveur, `data.js` pourra devenir un fichier JSON chargé avec `fetch`.
 - **Accessibilité** : lien d'évitement, focus visible, `aria-live` sur le panneau de la carte, liste de villes alternative à la carte, tableaux pour l'insertion, aide « ? » au clavier (bouton `help()`), menu burger avec `aria-expanded` et `aria-controls`, en-têtes de tableau `th scope`, focus replacé sur le titre à chaque question du quiz. HTML validé W3C après exécution du JS (le 17/12/2026, toutes les pages et les états ouverts de la carte, du comparateur et du quiz).
 
@@ -95,7 +97,7 @@ Chaque formation est un point de la carte. Sa position fine (campus ou UFR nomm�
 - **Sprint 2 (09/11 - 20/11)** : prototype v1 fonctionnel sur données réelles, documentation administrateur v1, spécification des visualisations v1.
 - **Sprint 3 (07/12 - 18/12)** : version 2 (tests utilisateurs, affinage des visualisations, retours).
 - **Sprint 4 (11/01 - 15/01)** : version finale et archive du code sur Umtice. Soutenances la semaine du 18/01.
-- Pistes : graphiques interactifs sur la fiche (évolution, insertion), élargir le périmètre.
+- Pistes : graphique de l'insertion sur la fiche, élargir le périmètre.
 
 ## 8. Suivi des bugs
 - **Statut actuel** : aucun bug bloquant connu à la date de cette version. Contrôle des données : `node scripts/check-data.mjs`.

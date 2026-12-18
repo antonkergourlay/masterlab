@@ -99,14 +99,14 @@ function createMap(el, onClick, onView) {
         ],
         ...FRANCE_OUTLINE,
       ],
-      { ...none, stroke: false, fillColor: '#cfd3e0', fillOpacity: 0.82 },
+      { ...none, stroke: false, fillColor: '#ddd3da', fillOpacity: 0.82 },
     ).addTo(map);
     L.polygon(FRANCE_OUTLINE, {
       ...none,
-      color: '#0011E0',
+      color: '#4A2545',
       weight: 1.4,
       opacity: 0.55,
-      fillColor: '#5DA9E9',
+      fillColor: '#4A2545',
       fillOpacity: 0.07,
     }).addTo(map);
   }

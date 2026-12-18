@@ -18,18 +18,11 @@ function showFiche(m) {
   const yr = m.sessions[LAST] ? LAST : [...YEARS].reverse().find((a) => m.sessions[a]);
   const s = m.sessions[yr];
   const years = YEARS.filter((a) => m.sessions[a]?.candidatsPP != null);
-  const maxY = Math.max(...years.map((a) => m.sessions[a].candidatsPP), 1);
 
   // Origine des personnes ayant accepté : une valeur absente reste « n.d. », un vrai 0 reste 0.
-  const ao = s.admisOrigines || {};
-  const add = (...v) => (v.every((x) => x == null) ? null : v.reduce((a, x) => a + (x ?? 0), 0));
-  const orig = [
-    ['BUT', ao.but, '#0011E0'],
-    ['Licence', add(ao.lg3, ao.lp3), '#5DA9E9'],
-    ['Master', ao.master, '#051642'],
-    ['Autres', add(ao.autre, ao.nonInscrit), '#c5cadb'],
-  ];
-  const oTot = orig.reduce((a, [, v]) => a + (v ?? 0), 0);
+  const admitted = s.admisOrigines || {};
+  const origins = originGroups(admitted, admitted.but);
+  const oTot = origins.reduce((a, o) => a + (o.value ?? 0), 0);
 
   // Insertion : dernière promotion significative par indicateur, à 18 et 30 mois
   const ind = [
@@ -113,29 +106,30 @@ function showFiche(m) {
             </div>
             <div class="col gap-8 items-center">
               <h3>Taux d’accès ${help(DEF.taux)}</h3>
-              ${s.tauxProposition == null ? `<p>${ND}</p>` : `<div class="donut" style="--v:${s.tauxProposition}%"><b>${pc(s.tauxProposition)}</b></div>`}
+              ${s.tauxProposition == null ? `<p>${ND}</p>` : `<div class="chart chart-donut" id="chart-taux" role="img" aria-label="Taux d’accès ${pc(s.tauxProposition)}"></div>`}
               <p class="muted text-center">${fmt(s.propositionsPP)} propositions pour ${fmt(s.candidatsPP)} candidats</p>
             </div>
             <div class="col gap-8">
               <h3>Candidats selon la session</h3>
-              <div class="cols">${
-                years
-                  .map((a) => {
-                    const v = m.sessions[a].candidatsPP;
-                    return `<div><b>${fmt(v)}</b><i style="--h:${(v / maxY) * 80}%"></i><span>${a}</span></div>`;
-                  })
-                  .join('') || `<p>${ND}</p>`
-              }</div>
-              <p class="muted">2023 : une seule phase d’admission ; 2024 et 2025 : phase principale et complémentaire. À lire avec prudence.</p>
+              ${
+                years.length
+                  ? `<div class="chart chart-bars" id="chart-candidats" role="img" aria-label="${years.map((a) => `${a} : ${fmt(m.sessions[a].candidatsPP)} candidats`).join(', ')}"></div>
+              <div class="legend-inline">${origins.map((o) => `<span><i style="background:${o.color}"></i>${o.name}</span>`).join('')}</div>`
+                  : `<p>${ND}</p>`
+              }
+              <p class="muted">Candidats de la phase principale, par origine. 2023 : une seule phase d’admission et BUT non distingué (inclus dans les autres catégories) ; 2024 et 2025 : phase principale et complémentaire. À lire avec prudence.</p>
             </div>
             <div class="col gap-8">
               <h3>Origine des personnes ayant accepté ${help(DEF.origine)}</h3>
               ${
                 oTot
-                  ? `<div class="stack" role="img" aria-label="${orig.map(([l, v]) => `${l} ${fmt(v)}`).join(', ')}">
-                ${orig.map(([, v, c]) => `<i style="width:${((v ?? 0) / oTot) * 100}%;background:${c}"></i>`).join('')}</div>
-              <div class="legend-list">${orig.map(([l, v, c]) => `<div><i style="background:${c}"></i>${l}<b>${fmt(v)}${v ? ` <span class="muted">· ${Math.round((v / oTot) * 100)} %</span>` : ''}</b></div>`).join('')}</div>
-              <p class="muted">Effectifs, session ${yr}${yr === 2023 ? ' (BUT non distingué en 2023)' : ''}. « n.d. » : valeur non communiquée.</p>`
+                  ? `<div class="row gap-8">
+                <button type="button" class="btn ghost" data-view="seats" aria-pressed="true">Par personne</button>
+                <button type="button" class="btn ghost" data-view="pie" aria-pressed="false">En parts</button>
+              </div>
+              <div class="chart chart-hemicycle" id="chart-origines" role="img" aria-label="${origins.map((o) => `${o.name} ${fmt(o.value)}`).join(', ')}"></div>
+              <div class="legend-list">${origins.map((o) => `<div><i style="background:${o.color}"></i>${o.name}<b>${fmt(o.value)}${o.value ? ` <span class="muted">· ${Math.round((o.value / oTot) * 100)} %</span>` : ''}</b></div>`).join('')}</div>
+              <p class="muted">Un point = une personne. Effectifs, session ${yr}, toutes phases${yr === 2023 ? ' (BUT non distingué en 2023)' : ''}. « n.d. » : valeur non communiquée.</p>`
                   : `<p>${ND}</p>`
               }
             </div>
@@ -193,4 +187,9 @@ function showFiche(m) {
   );
   $$('section[id]').forEach((el) => spy.observe(el));
   syncButtons();
+
+  // Graphiques ECharts, dessinés une fois leurs conteneurs dans la page
+  if (s.tauxProposition != null) drawAccessRate($('#chart-taux'), s);
+  if (years.length) drawCandidatesBySession($('#chart-candidats'), m, years);
+  if (oTot) drawAdmittedOrigins($('#chart-origines'), origins, $$('[data-view]'));
 }

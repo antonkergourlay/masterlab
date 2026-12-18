@@ -9,7 +9,7 @@ Ouvrir `index.html` dans le navigateur (double-clic), ou :
 ```bash
 npm start
 ```
-puis <http://localhost:5500>. Aucune installation n'est nécessaire (Leaflet est dans `vendor/`, les données dans `js/data.js`).
+puis <http://localhost:5500>. Aucune installation n'est nécessaire (Leaflet et ECharts sont dans `vendor/`, les données dans `js/data.js`).
 
 ## Pages
 | Page | Rôle |
@@ -17,7 +17,7 @@ puis <http://localhost:5500>. Aucune installation n'est nécessaire (Leaflet est
 | `index.html` | recherche, carte, chiffres clés |
 | `carte.html` | carte Leaflet : bulles regroupées qui se divisent au zoom, panneau de détail |
 | `formations.html` | liste filtrable (mots-clés, zone, mention, alternance, taux d'accès) et triable |
-| `fiche.html?id=…` | admission, 3 sessions, origine des admis, position nationale, insertion de la discipline |
+| `fiche.html?id=…` | admission, taux d’accès, candidats sur 3 sessions, origine des admis, insertion de la discipline |
 | `comparateur.html` | jusqu'à 3 formations côte à côte |
 | `quiz.html` | 7 ou 8 questions (la mention n'est demandée qu'après un choix de domaine), résultat en « X critères sur Y » |
 
